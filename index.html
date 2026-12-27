@@ -332,6 +332,95 @@
   }
   #play-hint.show { opacity: 1; }
 
+  /* 开局主题选择引导浮层（底部抽屉式，不遮挡上方 3D 实时换装效果） */
+  #theme-guide-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px 16px max(22px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 9, 20, 0) 40%, rgba(6, 9, 20, 0.78) 100%);
+  }
+  #theme-guide-overlay.open { display: flex; }
+  .guide-sheet {
+    width: 100%;
+    border-radius: 24px;
+    padding: 18px 16px 16px;
+    background: rgba(15, 22, 46, 0.92);
+    border: 1px solid rgba(0, 229, 255, 0.38);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 229, 255, 0.16);
+    text-align: center;
+    color: #eef8ff;
+    animation: slideUpSheet 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes slideUpSheet {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .guide-title {
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .guide-sub {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+  }
+  .theme-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .theme-card {
+    border-radius: 16px;
+    padding: 10px 6px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .theme-card:active { transform: scale(0.95); }
+  .theme-card.active {
+    border-color: #00e5ff;
+    background: rgba(0, 229, 255, 0.16);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.32);
+  }
+  .theme-swatch {
+    width: 44px;
+    height: 28px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
+  }
+  .theme-swatch i {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .theme-card-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .theme-card-tag {
+    font-size: 10px;
+    color: #94a3b8;
+  }
+
   /* 弹窗通用样式 */
   .modal-backdrop {
     position: absolute;
@@ -629,6 +718,38 @@
           按住屏幕左右滑动（或键盘 ← →）旋转柱子<br/>
           避开霓虹红块 · 连穿 3 层直接轰碎圆盘
         </div>
+      </div>
+    </div>
+
+    <!-- 开局主题选择引导浮层 -->
+    <div id="theme-guide-overlay">
+      <div class="guide-sheet">
+        <div class="guide-title">✨ 挑选你喜欢的视觉风格</div>
+        <div class="guide-sub">点击下方色卡，上方 3D 场景会实时预览切换</div>
+        <div class="theme-cards" id="guide-theme-cards">
+          <div class="theme-card active" data-theme-idx="0">
+            <div class="theme-swatch" style="background:linear-gradient(135deg,#0f172a,#1e1b4b);">
+              <i style="background:#00e5ff;"></i><i style="background:#ff2a85;"></i>
+            </div>
+            <div class="theme-card-name">赛博霓虹</div>
+            <div class="theme-card-tag">炫酷发光</div>
+          </div>
+          <div class="theme-card" data-theme-idx="1">
+            <div class="theme-swatch" style="background:linear-gradient(135deg,#e2e8f0,#cbd5e1);">
+              <i style="background:#22b8ff;"></i><i style="background:#ff6b2b;"></i>
+            </div>
+            <div class="theme-card-name">怀旧经典</div>
+            <div class="theme-card-tag">2018原味</div>
+          </div>
+          <div class="theme-card" data-theme-idx="2">
+            <div class="theme-swatch" style="background:linear-gradient(135deg,#dff6f0,#fef3e2);">
+              <i style="background:#2dd4bf;"></i><i style="background:#ff7b7b;"></i>
+            </div>
+            <div class="theme-card-name">治愈马卡龙</div>
+            <div class="theme-card-tag">柔和护眼</div>
+          </div>
+        </div>
+        <button class="btn-primary btn-restart" id="btn-confirm-theme" type="button">🚀 就用这套，开始滑！</button>
       </div>
     </div>
 
@@ -1373,6 +1494,7 @@
   const floatLayer = document.getElementById('float-layer');
   const comboBanner = document.getElementById('combo-banner');
   const startOverlay = document.getElementById('start-overlay');
+  const themeGuideOverlay = document.getElementById('theme-guide-overlay');
   const playHint = document.getElementById('play-hint');
   const gameoverModal = document.getElementById('gameover-modal');
   const skinModal = document.getElementById('skin-modal');
@@ -1524,8 +1646,24 @@
     scorePanel.classList.add('dimmed');
     floorPill.classList.add('dimmed');
     startOverlay.classList.remove('hidden');
+    themeGuideOverlay.classList.remove('open');
     playHint.classList.remove('show');
     gameoverModal.classList.remove('open');
+  }
+
+  function openThemeGuide() {
+    sfx.unlock();
+    sfx.ui();
+    startOverlay.classList.add('hidden');
+    syncGuideCards();
+    themeGuideOverlay.classList.add('open');
+  }
+
+  function syncGuideCards() {
+    document.querySelectorAll('#guide-theme-cards .theme-card').forEach(card => {
+      const idx = Number(card.getAttribute('data-theme-idx'));
+      card.classList.toggle('active', idx === save.themeIndex);
+    });
   }
 
   let menuResetTimer = null;
@@ -1561,6 +1699,7 @@
     scorePanel.classList.remove('dimmed');
     floorPill.classList.remove('dimmed');
     startOverlay.classList.add('hidden');
+    themeGuideOverlay.classList.remove('open');
     gameoverModal.classList.remove('open');
     playHint.classList.add('show');
   }
@@ -1803,10 +1942,21 @@
   });
 
   // 按钮事件绑定
-  document.getElementById('btn-start-game').addEventListener('click', startGame);
+  document.getElementById('btn-start-game').addEventListener('click', openThemeGuide);
+  document.getElementById('btn-confirm-theme').addEventListener('click', startGame);
+  document.querySelectorAll('#guide-theme-cards .theme-card').forEach(card => {
+    card.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.ui();
+      const idx = Number(card.getAttribute('data-theme-idx'));
+      applyTheme(idx);
+      syncGuideCards();
+    });
+  });
   document.getElementById('btn-theme').addEventListener('click', () => {
     sfx.ui();
     applyTheme(save.themeIndex + 1);
+    syncGuideCards();
   });
   document.getElementById('btn-sound').addEventListener('click', (e) => {
     sfx.enabled = !sfx.enabled;
