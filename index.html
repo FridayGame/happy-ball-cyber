@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>欢乐球球 · 赛博霓虹版</title>
+<title>欢乐球球 · V2.0 双模式进阶版</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html, body {
@@ -26,7 +26,6 @@
     background: radial-gradient(circle at 50% 25%, #162144 0%, #070a14 80%);
   }
 
-  /* 9:16 竖屏游戏容器 */
   #stage-wrap {
     position: relative;
     width: 100%;
@@ -47,6 +46,25 @@
     }
   }
 
+  /* Fever 狂暴全屏流光边框 */
+  #fever-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: inset 0 0 42px 8px rgba(255, 168, 0, 0.72), inset 0 0 90px rgba(255, 42, 133, 0.45);
+    transition: opacity 0.25s ease;
+  }
+  #fever-vignette.active {
+    opacity: 1;
+    animation: feverPulse 0.65s ease-in-out infinite alternate;
+  }
+  @keyframes feverPulse {
+    from { box-shadow: inset 0 0 34px 6px rgba(255, 168, 0, 0.65), inset 0 0 70px rgba(255, 42, 133, 0.35); }
+    to { box-shadow: inset 0 0 54px 12px rgba(255, 200, 0, 0.9), inset 0 0 110px rgba(255, 42, 133, 0.6); }
+  }
+
   #canvas-host {
     position: absolute;
     inset: 0;
@@ -55,16 +73,22 @@
   }
   #canvas-host:active { cursor: grabbing; }
 
-  /* 游戏内 HUD 层 */
+  /* HUD 层 */
   .hud {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     z-index: 10;
+  }
+
+  .hud-top-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .hud-top {
@@ -72,66 +96,6 @@
     justify-content: space-between;
     align-items: flex-start;
     position: relative;
-  }
-
-  /* 顶部居中层数实时徽章 */
-  .floor-pill {
-    position: absolute;
-    left: 50%;
-    top: 2px;
-    transform: translateX(-50%);
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(10, 18, 40, 0.78);
-    border: 1px solid rgba(0, 229, 255, 0.45);
-    color: #e0f7ff;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 4px 16px rgba(0, 229, 255, 0.2);
-    transition: opacity 0.25s ease, transform 0.14s ease;
-    white-space: nowrap;
-  }
-  .floor-pill.dimmed { opacity: 0; }
-  .floor-pill.bump { transform: translateX(-50%) scale(1.14); }
-  .floor-pill b { color: #00e5ff; font-size: 15px; margin: 0 2px; }
-
-  /* 屏幕中央实时得分飘字层 */
-  #float-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 14;
-  }
-  .score-float {
-    position: absolute;
-    left: 50%;
-    top: 38%;
-    transform: translate(-50%, 0) scale(0.85);
-    font-size: 26px;
-    font-weight: 900;
-    color: #67e8f9;
-    text-shadow: 0 0 16px rgba(0, 229, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.7);
-    white-space: nowrap;
-    animation: floatUpFade 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  .score-float.combo {
-    font-size: 30px;
-    color: #f0abfc;
-    text-shadow: 0 0 20px rgba(217, 70, 239, 0.9), 0 2px 8px rgba(0, 0, 0, 0.75);
-  }
-  .score-float.smash {
-    font-size: 34px;
-    color: #fde047;
-    text-shadow: 0 0 24px rgba(255, 115, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.8);
-  }
-  @keyframes floatUpFade {
-    0% { opacity: 0; transform: translate(-50%, 14px) scale(0.7); }
-    18% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
-    100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
   }
 
   .score-panel {
@@ -142,7 +106,7 @@
   }
   .score-panel.dimmed { opacity: 0; }
   #score-value {
-    font-size: 46px;
+    font-size: 40px;
     font-weight: 900;
     line-height: 1;
     letter-spacing: -1.5px;
@@ -150,20 +114,119 @@
     text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
     transition: transform 0.12s ease;
   }
-  #score-value.bump { transform: scale(1.18); }
+  #score-value.bump { transform: scale(1.16); }
   #best-value {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     color: #7dd3fc;
-    opacity: 0.85;
+    opacity: 0.88;
   }
+
+  /* 顶部居中状态徽章（经典模式：第X层；闯关模式：实时计时器） */
+  .center-pill {
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(10, 18, 40, 0.8);
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: #e0f7ff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0, 229, 255, 0.2);
+    transition: opacity 0.25s ease, transform 0.14s ease;
+    white-space: nowrap;
+  }
+  .center-pill.dimmed { opacity: 0; }
+  .center-pill.bump { transform: translateX(-50%) scale(1.12); }
+  .center-pill b { color: #00e5ff; font-size: 15px; margin: 0 2px; font-variant-numeric: tabular-nums; }
+
+  /* 闯关模式专属条（进度条 + 狂暴蓄力槽 + 护盾状态） */
+  #stage-bars {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    background: rgba(10, 16, 36, 0.65);
+    border: 1px solid rgba(0, 229, 255, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #stage-bars.show { display: flex; }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .bar-label { width: 58px; white-space: nowrap; }
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.16s ease;
+  }
+  #progress-fill {
+    background: linear-gradient(90deg, #00e5ff, #38bdf8);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.6);
+  }
+  #fever-fill {
+    background: linear-gradient(90deg, #f59e0b, #ff2a85);
+    box-shadow: 0 0 12px rgba(255, 115, 0, 0.75);
+  }
+  #fever-fill.active {
+    background: linear-gradient(90deg, #fde047, #ff2a85, #fde047);
+    box-shadow: 0 0 16px #facc15;
+  }
+  #fever-fill.cooldown {
+    background: linear-gradient(90deg, #64748b, #94a3b8);
+    box-shadow: none;
+  }
+  .bar-num {
+    width: 44px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #e2e8f0;
+  }
+
+  /* 护盾生效徽章 */
+  #shield-indicator {
+    display: none;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.2);
+    border: 1px solid rgba(34, 211, 238, 0.7);
+    color: #67e8f9;
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+  }
+  #shield-indicator.show { display: inline-flex; align-items: center; gap: 4px; }
 
   .top-actions {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 8px;
+    gap: 6px;
     pointer-events: auto;
   }
 
@@ -171,9 +234,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 12px;
+    padding: 6px 11px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     border: 1px solid rgba(0, 229, 255, 0.35);
@@ -188,18 +251,18 @@
 
   .pill-dots { display: flex; gap: 4px; }
   .pill-dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     border: 1px solid rgba(255,255,255,0.75);
     opacity: 0.45;
   }
   .pill-dot.active { opacity: 1; transform: scale(1.18); }
 
-  /* 连击浮标 */
+  /* 连击/狂暴浮标 */
   #combo-banner {
     position: absolute;
-    top: 102px;
+    top: 162px;
     left: 50%;
     transform: translateX(-50%) scale(0.7);
     opacity: 0;
@@ -220,18 +283,64 @@
   }
   #combo-banner.fury {
     background: linear-gradient(90deg, #ff2a85, #ff9900);
-    box-shadow: 0 0 30px rgba(255, 42, 133, 0.7);
+    box-shadow: 0 0 30px rgba(255, 42, 133, 0.75);
   }
 
-  /* 底部按钮栏 */
+  /* 屏幕中央得分/道具飘字 */
+  #float-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 14;
+  }
+  .score-float {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, 0) scale(0.85);
+    font-size: 24px;
+    font-weight: 900;
+    color: #67e8f9;
+    text-shadow: 0 0 16px rgba(0, 229, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+    animation: floatUpFade 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .score-float.combo {
+    font-size: 28px;
+    color: #f0abfc;
+    text-shadow: 0 0 20px rgba(217, 70, 239, 0.9), 0 2px 8px rgba(0, 0, 0, 0.75);
+  }
+  .score-float.smash {
+    font-size: 32px;
+    color: #fde047;
+    text-shadow: 0 0 24px rgba(255, 115, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+  .score-float.item {
+    font-size: 26px;
+    color: #4ade80;
+    text-shadow: 0 0 20px rgba(34, 197, 94, 0.9), 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+  @keyframes floatUpFade {
+    0% { opacity: 0; transform: translate(-50%, 14px) scale(0.7); }
+    18% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -80px) scale(0.95); }
+  }
+
   .hud-bottom {
     display: flex;
     justify-content: space-between;
     align-items: center;
     pointer-events: auto;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  .hud-bottom.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
-  /* 首页菜单遮罩（必须点击「开始游戏」进入） */
+  /* 首页菜单遮罩（清晰唯一入口 + 皮肤入口，绝不与 HUD 重叠） */
   #start-overlay {
     position: absolute;
     inset: 0;
@@ -240,8 +349,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: 86px 24px 86px;
-    background: linear-gradient(180deg, rgba(8, 11, 24, 0.52) 0%, rgba(8, 11, 24, 0.12) 48%, rgba(8, 11, 24, 0.68) 100%);
+    padding: 86px 22px max(34px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(8, 11, 24, 0.56) 0%, rgba(8, 11, 24, 0.12) 48%, rgba(8, 11, 24, 0.78) 100%);
     pointer-events: none;
     transition: opacity 0.28s ease, visibility 0.28s ease;
   }
@@ -250,11 +359,207 @@
     visibility: hidden;
     pointer-events: none;
   }
-  .title-block {
-    text-align: center;
+  .home-cta-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 280px;
+    pointer-events: auto;
   }
+  #btn-home-start {
+    width: 100%;
+    padding: 16px 24px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.38);
+    background: linear-gradient(90deg, #00e5ff 0%, #3b82f6 55%, #8b5cf6 100%);
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 10px 32px rgba(0, 229, 255, 0.45), 0 0 0 4px rgba(0, 229, 255, 0.16);
+    animation: startPulse 2.1s ease-in-out infinite;
+    transition: transform 0.14s ease, filter 0.18s ease;
+  }
+  #btn-home-start:active { transform: scale(0.95); }
+  .home-sub-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+  }
+  .home-sub-btn {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    background: rgba(15, 23, 48, 0.76);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    white-space: nowrap;
+    transition: transform 0.12s ease;
+  }
+  .home-sub-btn:active { transform: scale(0.95); }
+
+  /* 个人主页弹窗样式 */
+  .profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  .profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center;
+    border: 2px solid rgba(0, 229, 255, 0.6);
+  }
+  .profile-info { flex: 1; min-width: 0; }
+  .profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .profile-name {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-edit-name {
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    background: rgba(0, 229, 255, 0.14);
+    color: #67e8f9;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .profile-id {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .profile-section-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #93c5fd;
+    text-align: left;
+    margin: 10px 0 6px;
+  }
+  .profile-records {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .rec-card {
+    border-radius: 14px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: left;
+  }
+  .rec-card.stage { border-color: rgba(255, 59, 107, 0.35); }
+  .rec-card.classic { border-color: rgba(0, 229, 255, 0.35); }
+  .rec-title { font-size: 12px; font-weight: 900; color: #fff; margin-bottom: 5px; }
+  .rec-line { font-size: 11px; color: #94a3b8; line-height: 1.55; }
+  .rec-line b { color: #f8fafc; }
+  .profile-skin-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pskin-tab {
+    flex: 1;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pskin-tab.active {
+    border-color: #00e5ff;
+    background: rgba(0, 229, 255, 0.18);
+    color: #fff;
+  }
+  .profile-skin-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    max-height: 170px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  /* 底部抽屉浮层通用（Step 1 选视觉风格 & Step 2 选玩法模式，每步右上角带「← 返回」） */
+  .step-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px 16px max(22px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(6, 9, 20, 0) 38%, rgba(6, 9, 20, 0.82) 100%);
+  }
+  .step-overlay.open { display: flex; }
+  .guide-sheet {
+    position: relative;
+    width: 100%;
+    border-radius: 24px;
+    padding: 18px 16px 16px;
+    background: rgba(15, 22, 46, 0.94);
+    border: 1px solid rgba(0, 229, 255, 0.38);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    text-align: center;
+    color: #eef8ff;
+    animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sheet-back-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .sheet-back-btn:active { transform: scale(0.92); }
+  .guide-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; text-align: left; padding-right: 70px; }
+  .guide-sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; text-align: left; }
+  .title-block { text-align: center; }
   .title-main {
-    font-size: 44px;
+    font-size: 42px;
     font-weight: 900;
     letter-spacing: 4px;
     background: linear-gradient(180deg, #ffffff 0%, #67e8f9 65%, #38bdf8 100%);
@@ -263,113 +568,122 @@
     filter: drop-shadow(0 0 22px rgba(0, 229, 255, 0.6));
   }
   .title-sub {
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 2.5px;
+    font-weight: 800;
+    letter-spacing: 2px;
     color: #93c5fd;
-    text-transform: uppercase;
   }
 
-  .start-cta-area {
+  .mode-cta-area {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    max-width: 260px;
     pointer-events: auto;
   }
+
+  .mode-selector-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #93c5fd;
+    text-align: center;
+    opacity: 0.9;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .mode-tab {
+    position: relative;
+    border-radius: 16px;
+    padding: 12px 10px;
+    background: rgba(15, 23, 48, 0.78);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    color: #cbd5e1;
+    text-align: left;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .mode-tab:active { transform: scale(0.96); }
+  .mode-tab.classic.active {
+    border-color: #00e5ff;
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(59, 130, 246, 0.22));
+    color: #ffffff;
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.45);
+  }
+  .mode-tab.stage.active {
+    border-color: #ff3b6b;
+    background: linear-gradient(135deg, rgba(255, 42, 133, 0.28), rgba(249, 115, 22, 0.24));
+    color: #ffffff;
+    box-shadow: 0 0 22px rgba(255, 59, 107, 0.5);
+  }
+  .mode-tab-title {
+    font-size: 14px;
+    font-weight: 900;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .mode-tab-desc {
+    font-size: 10px;
+    line-height: 1.4;
+    opacity: 0.82;
+  }
+  .mode-tab-badge {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.32);
+    color: #fde047;
+  }
+  .mode-tab.classic .mode-tab-badge { color: #67e8f9; }
+
   #btn-start-game {
     width: 100%;
-    padding: 16px 28px;
+    padding: 16px 24px;
     border-radius: 999px;
-    border: 1.5px solid rgba(255, 255, 255, 0.35);
-    background: linear-gradient(90deg, #00e5ff 0%, #3b82f6 55%, #8b5cf6 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.38);
+    background: linear-gradient(90deg, #ff2a85 0%, #f97316 50%, #facc15 100%);
     color: #ffffff;
     font-size: 19px;
     font-weight: 900;
     letter-spacing: 2px;
     cursor: pointer;
-    box-shadow: 0 10px 34px rgba(0, 229, 255, 0.45), 0 0 0 4px rgba(0, 229, 255, 0.16);
-    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
-    animation: pulseGlow 2.2s ease-in-out infinite;
+    box-shadow: 0 10px 32px rgba(255, 42, 133, 0.45), 0 0 0 4px rgba(255, 115, 0, 0.16);
+    transition: transform 0.14s ease, filter 0.18s ease, background 0.25s ease;
+    animation: startPulse 2.1s ease-in-out infinite;
+  }
+  #btn-start-game.classic-style {
+    background: linear-gradient(90deg, #00e5ff 0%, #3b82f6 60%, #8b5cf6 100%);
+    box-shadow: 0 10px 32px rgba(0, 229, 255, 0.45), 0 0 0 4px rgba(0, 229, 255, 0.16);
   }
   #btn-start-game:hover { filter: brightness(1.08); }
   #btn-start-game:active { transform: scale(0.95); }
-  @keyframes pulseGlow {
-    0%, 100% { box-shadow: 0 10px 30px rgba(0, 229, 255, 0.42), 0 0 0 4px rgba(0, 229, 255, 0.14); }
-    50% { box-shadow: 0 12px 42px rgba(0, 229, 255, 0.68), 0 0 0 8px rgba(0, 229, 255, 0.22); }
+  @keyframes startPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.025); }
   }
 
   .start-tips {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: #cbd5e1;
     text-align: center;
-    line-height: 1.6;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    line-height: 1.5;
   }
 
-  /* 首次操作短提示 */
-  #play-hint {
-    position: absolute;
-    bottom: 92px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 12;
-    padding: 7px 16px;
-    border-radius: 999px;
-    background: rgba(10, 18, 38, 0.72);
-    border: 1px solid rgba(0, 229, 255, 0.4);
-    color: #bae6fd;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-  #play-hint.show { opacity: 1; }
-
-  /* 开局主题选择引导浮层（底部抽屉式，不遮挡上方 3D 实时换装效果） */
-  #theme-guide-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 25;
-    display: none;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 18px 16px max(22px, env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(6, 9, 20, 0) 40%, rgba(6, 9, 20, 0.78) 100%);
-  }
-  #theme-guide-overlay.open { display: flex; }
-  .guide-sheet {
-    width: 100%;
-    border-radius: 24px;
-    padding: 18px 16px 16px;
-    background: rgba(15, 22, 46, 0.92);
-    border: 1px solid rgba(0, 229, 255, 0.38);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 229, 255, 0.16);
-    text-align: center;
-    color: #eef8ff;
-    animation: slideUpSheet 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  }
   @keyframes slideUpSheet {
     from { opacity: 0; transform: translateY(28px); }
     to { opacity: 1; transform: translateY(0); }
-  }
-  .guide-title {
-    font-size: 16px;
-    font-weight: 800;
-    margin-bottom: 4px;
-  }
-  .guide-sub {
-    font-size: 12px;
-    color: #94a3b8;
-    margin-bottom: 14px;
   }
   .theme-cards {
     display: grid;
@@ -405,54 +719,156 @@
     gap: 4px;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22);
   }
-  .theme-swatch i {
-    display: block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-  }
-  .theme-card-name {
-    font-size: 12px;
-    font-weight: 800;
-    color: #f8fafc;
-  }
-  .theme-card-tag {
-    font-size: 10px;
-    color: #94a3b8;
-  }
+  .theme-swatch i { display: block; width: 10px; height: 10px; border-radius: 50%; }
+  .theme-card-name { font-size: 12px; font-weight: 800; color: #f8fafc; }
+  .theme-card-tag { font-size: 10px; color: #94a3b8; }
 
-  /* 弹窗通用样式 */
+  /* 首次操作短提示 */
+  #play-hint {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(10, 18, 38, 0.78);
+    border: 1px solid rgba(0, 229, 255, 0.42);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #play-hint.show { opacity: 1; }
+
+  /* 弹窗通用 */
   .modal-backdrop {
     position: absolute;
     inset: 0;
     z-index: 30;
-    background: rgba(5, 8, 20, 0.74);
+    background: rgba(5, 8, 20, 0.76);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 18px;
   }
   .modal-backdrop.open { display: flex; }
 
   .modal-card {
+    position: relative;
     width: 100%;
-    max-width: 340px;
+    max-width: 356px;
+    max-height: 88vh;
+    overflow-y: auto;
     border-radius: 24px;
-    padding: 26px 22px 22px;
-    background: linear-gradient(180deg, rgba(22, 31, 62, 0.96), rgba(11, 16, 34, 0.98));
+    padding: 22px 18px 18px;
+    background: linear-gradient(180deg, rgba(22, 31, 62, 0.97), rgba(11, 16, 34, 0.99));
     border: 1px solid rgba(0, 229, 255, 0.35);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 229, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     text-align: center;
     color: #eef8ff;
   }
-  .modal-title {
-    font-size: 20px;
+  .modal-close-top {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: 1px;
+    cursor: pointer;
+    z-index: 5;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .modal-close-top:active { transform: scale(0.92); }
+  .modal-title { font-size: 18px; font-weight: 800; letter-spacing: 0.6px; margin-bottom: 12px; padding-right: 54px; text-align: left; }
+
+  /* 10 关选关网格 */
+  .level-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .unlock-toggle {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: #67e8f9;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
     margin-bottom: 14px;
   }
+  .level-card {
+    position: relative;
+    border-radius: 15px;
+    padding: 10px 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid rgba(0, 229, 255, 0.28);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.18s ease;
+  }
+  .level-card:active { transform: scale(0.96); }
+  .level-card.locked {
+    opacity: 0.42;
+    border-color: rgba(255, 255, 255, 0.12);
+    cursor: not-allowed;
+  }
+  .level-card.cleared {
+    border-color: rgba(74, 222, 128, 0.65);
+    background: rgba(34, 197, 94, 0.12);
+  }
+  .level-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .level-num { font-size: 14px; font-weight: 900; color: #fff; }
+  .level-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(0, 229, 255, 0.16);
+    color: #67e8f9;
+  }
+  .level-tag.mech {
+    background: rgba(250, 204, 21, 0.2);
+    color: #fde047;
+  }
+  .level-meta {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+  .level-time {
+    font-size: 11px;
+    font-weight: 800;
+    color: #4ade80;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 结算成绩卡 */
   .over-badge {
     display: inline-block;
     padding: 4px 12px;
@@ -477,48 +893,42 @@
     margin-bottom: 4px;
   }
   .over-score {
-    font-size: 58px;
+    font-size: 52px;
     font-weight: 900;
-    line-height: 1;
+    line-height: 1.05;
     color: #00e5ff;
     text-shadow: 0 0 24px rgba(0, 229, 255, 0.6);
+    font-variant-numeric: tabular-nums;
+  }
+  .over-score.win {
+    color: #4ade80;
+    text-shadow: 0 0 24px rgba(74, 222, 128, 0.6);
   }
   .over-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    margin: 16px 0 20px;
+    margin: 14px 0 18px;
   }
   .over-stat-box {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 14px;
-    padding: 10px 6px;
+    padding: 9px 6px;
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  .over-stat-box span {
-    font-size: 11px;
-    color: #94a3b8;
-  }
-  .over-stat-box b {
-    font-size: 16px;
-    font-weight: 800;
-    color: #f8fafc;
-  }
+  .over-stat-box span { font-size: 11px; color: #94a3b8; }
+  .over-stat-box b { font-size: 15px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
 
-  .btn-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .btn-stack { display: flex; flex-direction: column; gap: 9px; }
   .btn-primary, .btn-secondary {
     width: 100%;
-    padding: 13px 16px;
+    padding: 12px 14px;
     border-radius: 14px;
     border: none;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 800;
     cursor: pointer;
     transition: transform 0.14s ease, filter 0.14s ease;
@@ -528,6 +938,11 @@
     background: linear-gradient(90deg, #ff2a85, #ff7b29);
     color: #fff;
     box-shadow: 0 8px 24px rgba(255, 42, 133, 0.4);
+  }
+  .btn-win-next {
+    background: linear-gradient(90deg, #22c55e, #00e5ff);
+    color: #031914;
+    box-shadow: 0 8px 24px rgba(34, 197, 94, 0.38);
   }
   .btn-restart {
     background: linear-gradient(90deg, #00e5ff, #3b82f6);
@@ -554,7 +969,7 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 10px;
-    margin: 14px 0 18px;
+    margin: 12px 0 16px;
   }
   .skin-item {
     position: relative;
@@ -568,44 +983,44 @@
     justify-content: center;
     gap: 5px;
     cursor: pointer;
-    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
   }
-  .skin-item:active { transform: scale(0.93); }
   .skin-item.selected {
     border-color: #00e5ff;
     background: rgba(0, 229, 255, 0.16);
     box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
   }
-  .skin-orb {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
+  .skin-orb { width: 30px; height: 30px; border-radius: 50%; }
+  .skin-name { font-size: 10px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%; }
+  .skin-tier {
+    position: absolute; top: 4px; left: 4px; font-size: 8px; font-weight: 900;
+    padding: 1px 4px; border-radius: 4px; color: #fff; line-height: 1.2;
   }
-  .skin-name {
-    font-size: 10px;
-    font-weight: 700;
-    color: #cbd5e1;
-  }
-  .skin-lock {
-    position: absolute;
-    top: 4px;
-    right: 5px;
-    font-size: 10px;
-  }
-  .skin-tip {
-    font-size: 12px;
+  .skin-tier.UR  { background: linear-gradient(90deg,#f59e0b,#ff2a85); }
+  .skin-tier.SSR { background: linear-gradient(90deg,#a855f7,#ec4899); }
+  .skin-tier.SR  { background: linear-gradient(90deg,#0284c7,#06b6d4); }
+  .skin-tier.R   { background: linear-gradient(90deg,#16a34a,#22c55e); }
+  .skin-tier.N   { background: rgba(100,116,139,0.75); }
+  .skin-lock { position: absolute; top: 4px; right: 5px; font-size: 10px; }
+  .skin-coming {
+    margin: 4px 0 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px dashed rgba(0, 229, 255, 0.3);
+    font-size: 11px;
     color: #94a3b8;
-    margin-bottom: 14px;
-    min-height: 18px;
+    line-height: 1.5;
   }
+  .skin-coming b { color: #67e8f9; }
+  .skin-tip { font-size: 12px; color: #94a3b8; margin-bottom: 12px; min-height: 18px; }
 
-  /* 飘字提示 */
+  /* 飘字 Toast */
   #toast {
     position: absolute;
     bottom: 84px;
     left: 50%;
     transform: translateX(-50%) translateY(10px);
-    background: rgba(15, 23, 42, 0.92);
+    background: rgba(15, 23, 42, 0.94);
     color: #7dd3fc;
     border: 1px solid rgba(0, 229, 255, 0.45);
     padding: 8px 16px;
@@ -614,16 +1029,12 @@
     font-weight: 700;
     opacity: 0;
     pointer-events: none;
-    z-index: 40;
+    z-index: 45;
     transition: opacity 0.22s ease, transform 0.22s ease;
     white-space: nowrap;
   }
-  #toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* 错误提示层 */
   #error-banner {
     display: none;
     position: absolute;
@@ -640,24 +1051,24 @@
   }
 
   /* 浅色主题 HUD 适配 */
-  #stage-wrap.light-hud #score-value {
-    color: #1e293b;
-    text-shadow: 0 2px 10px rgba(255,255,255,0.6);
-  }
+  #stage-wrap.light-hud #score-value { color: #1e293b; text-shadow: 0 2px 10px rgba(255,255,255,0.6); }
   #stage-wrap.light-hud #best-value { color: #334155; }
-  #stage-wrap.light-hud .floor-pill {
+  #stage-wrap.light-hud .center-pill,
+  #stage-wrap.light-hud .pill-btn {
     background: rgba(255, 255, 255, 0.85);
     color: #1e293b;
     border-color: rgba(30, 41, 59, 0.15);
   }
-  #stage-wrap.light-hud .floor-pill b { color: #0284c7; }
-  #stage-wrap.light-hud .pill-btn {
-    background: rgba(255, 255, 255, 0.82);
-    color: #1e293b;
+  #stage-wrap.light-hud .center-pill b { color: #0284c7; }
+  #stage-wrap.light-hud #stage-bars {
+    background: rgba(255, 255, 255, 0.8);
     border-color: rgba(30, 41, 59, 0.14);
   }
+  #stage-wrap.light-hud .bar-row,
+  #stage-wrap.light-hud .bar-num { color: #1e293b; }
+  #stage-wrap.light-hud .bar-track { background: rgba(15, 23, 42, 0.14); }
   #stage-wrap.light-hud #start-overlay {
-    background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.55) 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.62) 100%);
   }
   #stage-wrap.light-hud .title-main {
     background: linear-gradient(180deg, #0f172a 0%, #0284c7 100%);
@@ -665,67 +1076,112 @@
     -webkit-text-fill-color: transparent;
     filter: none;
   }
-  #stage-wrap.light-hud .title-sub,
-  #stage-wrap.light-hud .start-tips {
-    color: #1e293b;
-    text-shadow: none;
+  #stage-wrap.light-hud .mode-tab {
+    background: rgba(255, 255, 255, 0.82);
+    color: #334155;
+    border-color: rgba(30, 41, 59, 0.14);
   }
+  #stage-wrap.light-hud .mode-tab.classic.active {
+    color: #0f172a;
+    border-color: #0284c7;
+    background: rgba(240, 249, 255, 0.96);
+    box-shadow: 0 0 18px rgba(2, 132, 199, 0.35);
+  }
+  #stage-wrap.light-hud .mode-tab.stage.active {
+    color: #0f172a;
+    border-color: #ff3b6b;
+    background: rgba(255, 241, 245, 0.96);
+    box-shadow: 0 0 18px rgba(255, 59, 107, 0.35);
+  }
+  #stage-wrap.light-hud .home-sub-btn {
+    background: rgba(255, 255, 255, 0.86);
+    color: #1e293b;
+    border-color: rgba(30, 41, 59, 0.16);
+  }
+  #stage-wrap.light-hud .mode-selector-label,
+  #stage-wrap.light-hud .title-sub,
+  #stage-wrap.light-hud .start-tips { color: #1e293b; }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage-wrap">
     <div id="canvas-host"></div>
+    <div id="fever-vignette"></div>
 
     <!-- HUD -->
     <div class="hud">
-      <div class="hud-top">
-        <div class="score-panel dimmed" id="score-panel">
-          <div id="score-value">0</div>
-          <div id="best-value">BEST 0</div>
+      <div class="hud-top-wrap">
+        <div class="hud-top">
+          <div class="score-panel dimmed" id="score-panel">
+            <div id="score-value">0</div>
+            <div id="best-value">BEST 0</div>
+          </div>
+
+          <div class="center-pill dimmed" id="center-pill">第 <b id="center-val">1</b> 层</div>
+
+          <div class="top-actions">
+            <button class="pill-btn" id="btn-theme" type="button" title="一键切换主题">
+              <span class="pill-dots" id="theme-dots">
+                <span class="pill-dot active" style="background:#ff2e93;"></span>
+                <span class="pill-dot" style="background:#22b8ff;"></span>
+                <span class="pill-dot" style="background:#5fd3bc;"></span>
+              </span>
+              <span id="theme-label">赛博霓虹</span>
+            </button>
+            <button class="pill-btn" id="btn-sound" type="button">🔊 音效开</button>
+          </div>
         </div>
-        <div class="floor-pill dimmed" id="floor-pill">第 <b id="floor-value">1</b> 层</div>
-        <div class="top-actions">
-          <button class="pill-btn" id="btn-theme" type="button" title="一键切换主题">
-            <span class="pill-dots" id="theme-dots">
-              <span class="pill-dot active" style="background:#ff2e93;"></span>
-              <span class="pill-dot" style="background:#22b8ff;"></span>
-              <span class="pill-dot" style="background:#5fd3bc;"></span>
-            </span>
-            <span id="theme-label">赛博霓虹</span>
-          </button>
-          <button class="pill-btn" id="btn-sound" type="button">🔊 音效开</button>
+
+        <!-- 进阶闯关专属：进度条 + 狂暴蓄力槽 -->
+        <div id="stage-bars">
+          <div class="bar-row">
+            <span class="bar-label" id="stage-name-label">第 1 关</span>
+            <div class="bar-track"><div class="bar-fill" id="progress-fill"></div></div>
+            <span class="bar-num" id="progress-num">0/18</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" id="fever-label">🔥 狂暴槽</span>
+            <div class="bar-track"><div class="bar-fill" id="fever-fill"></div></div>
+            <span class="bar-num" id="fever-num">0%</span>
+          </div>
         </div>
+
+        <div id="shield-indicator">🛡️ 能量护盾激活（可抵消 1 次红块）</div>
       </div>
 
       <div id="combo-banner">COMBO x3 🔥</div>
 
-      <div class="hud-bottom">
-        <button class="pill-btn" id="btn-skin" type="button">🎨 皮肤 <span id="skin-count">2/8</span></button>
-        <button class="pill-btn" id="btn-quick-restart" type="button">↻ 返回首页</button>
+      <div class="hud-bottom hidden" id="hud-bottom">
+        <button class="pill-btn" id="btn-skin" type="button">🎨 皮肤 <span id="skin-count">6/100</span></button>
+        <button class="pill-btn" id="btn-quick-home" type="button">🏠 返回首页</button>
       </div>
     </div>
 
-    <!-- 首页：点击「开始游戏」才正式进入 -->
+    <!-- 首页：干净唯一入口（开始游戏 + 皮肤仓库，零重叠） -->
     <div id="start-overlay">
       <div class="title-block">
         <div class="title-main">欢乐球球</div>
-        <div class="title-sub">CYBER NEON · V1.0 复刻版</div>
+        <div class="title-sub">FRIDAYGAME · V2.0 双模式进阶版</div>
       </div>
-      <div class="start-cta-area">
-        <button id="btn-start-game" type="button">▶ 开始游戏</button>
+      <div class="home-cta-area">
+        <button id="btn-home-start" type="button">▶ 开始游戏</button>
+        <div class="home-sub-row">
+          <button class="home-sub-btn" id="btn-home-skin" type="button">🎨 皮肤 <span id="home-skin-count">6/100</span></button>
+          <button class="home-sub-btn" id="btn-home-profile" type="button">👤 个人主页</button>
+        </div>
         <div class="start-tips">
-          按住屏幕左右滑动（或键盘 ← →）旋转柱子<br/>
-          避开霓虹红块 · 连穿 3 层直接轰碎圆盘
+          先选视觉风格 → 再选玩法模式 · 随时可返回重选
         </div>
       </div>
     </div>
 
-    <!-- 开局主题选择引导浮层 -->
-    <div id="theme-guide-overlay">
+    <!-- Step 1：挑选喜欢的视觉风格（右上角带「← 返回」） -->
+    <div class="step-overlay" id="theme-guide-overlay">
       <div class="guide-sheet">
-        <div class="guide-title">✨ 挑选你喜欢的视觉风格</div>
-        <div class="guide-sub">点击下方色卡，上方 3D 场景会实时预览切换</div>
+        <button class="sheet-back-btn" id="btn-theme-back" type="button">← 返回</button>
+        <div class="guide-title">✨ 第一步：挑选视觉风格</div>
+        <div class="guide-sub">点击色卡，上方 3D 场景立刻实时换装预览</div>
         <div class="theme-cards" id="guide-theme-cards">
           <div class="theme-card active" data-theme-idx="0">
             <div class="theme-swatch" style="background:linear-gradient(135deg,#0f172a,#1e1b4b);">
@@ -742,38 +1198,76 @@
             <div class="theme-card-tag">2018原味</div>
           </div>
           <div class="theme-card" data-theme-idx="2">
-            <div class="theme-swatch" style="background:linear-gradient(135deg,#dff6f0,#fef3e2);">
-              <i style="background:#2dd4bf;"></i><i style="background:#ff7b7b;"></i>
+            <div class="theme-swatch" style="background:linear-gradient(135deg,#ffd6e7,#fff0c2,#c8f4e3);">
+              <i style="background:#ff8fab;"></i><i style="background:#7ae5c5;"></i><i style="background:#ffd166;"></i>
             </div>
             <div class="theme-card-name">治愈马卡龙</div>
-            <div class="theme-card-tag">柔和护眼</div>
+            <div class="theme-card-tag">多彩甜点</div>
           </div>
         </div>
-        <button class="btn-primary btn-restart" id="btn-confirm-theme" type="button">🚀 就用这套，开始滑！</button>
+        <button class="btn-primary btn-restart" id="btn-confirm-theme" type="button">下一步：选择玩法模式 →</button>
+      </div>
+    </div>
+
+    <!-- Step 2：选择玩法模式（右上角带「← 返回」回风格选择） -->
+    <div class="step-overlay" id="mode-select-overlay">
+      <div class="guide-sheet">
+        <button class="sheet-back-btn" id="btn-mode-back" type="button">← 返回</button>
+        <div class="guide-title">🎮 第二步：选择玩法模式</div>
+        <div class="guide-sub">选好模式后点击下方按钮立即开始</div>
+        <div class="mode-cta-area">
+          <div class="mode-tabs">
+            <button class="mode-tab stage active" id="btn-mode-stage" type="button">
+              <div class="mode-tab-title">⚡ 进阶闯关版</div>
+              <div class="mode-tab-desc">50 关计时 · 狂暴 · 机关</div>
+              <span class="mode-tab-badge" id="home-stage-badge">0/50 关</span>
+            </button>
+
+            <button class="mode-tab classic" id="btn-mode-classic" type="button">
+              <div class="mode-tab-title">♾️ 经典无尽版</div>
+              <div class="mode-tab-desc">深度进化 · 无限冲榜</div>
+              <span class="mode-tab-badge" id="home-classic-badge">最高 0 分</span>
+            </button>
+          </div>
+          <button id="btn-start-game" type="button">▶ 开始闯关</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 50 关选关弹窗 -->
+    <div class="modal-backdrop" id="level-modal">
+      <div class="modal-card">
+        <button class="modal-close-top" id="btn-close-levels" type="button">✕ 返回</button>
+        <div class="modal-title">⚡ 进阶闯关 · 50 关</div>
+        <div class="level-head-row">
+          <span>前 4 关纯爽 · 5 关起解锁新机关</span>
+          <button class="unlock-toggle" id="btn-unlock-all" type="button">🔓 全关体验</button>
+        </div>
+        <div class="level-grid" id="level-grid"></div>
       </div>
     </div>
 
     <div id="float-layer"></div>
     <div id="play-hint">👈 按住左右拖动旋转柱子 👉</div>
 
-    <!-- 结算成绩弹窗 -->
+    <!-- 失败结算弹窗 -->
     <div class="modal-backdrop" id="gameover-modal">
       <div class="modal-card">
-        <div class="modal-title">🏆 本局最终成绩</div>
-        <div class="over-badge" id="over-rank">霓虹新手</div>
-        <div class="over-score-label">本局最终得分</div>
+        <div class="modal-title" id="over-title">🏆 本局最终成绩</div>
+        <div class="over-badge" id="over-rank">霓虹初探者</div>
+        <div class="over-score-label" id="over-main-label">本局最终得分</div>
         <div class="over-score" id="over-score">0</div>
         <div class="over-grid">
           <div class="over-stat-box">
-            <span>到达层数</span>
-            <b id="over-floor">第 1 层</b>
+            <span id="over-stat1-label">到达层数</span>
+            <b id="over-stat1-val">第 1 层</b>
           </div>
           <div class="over-stat-box">
             <span>最大连穿</span>
             <b id="over-combo">0 层</b>
           </div>
           <div class="over-stat-box">
-            <span>历史最高</span>
+            <span id="over-stat3-label">历史最高</span>
             <b id="over-best">0 分</b>
           </div>
         </div>
@@ -782,17 +1276,90 @@
             ⚡ 免费复活继续 <span class="btn-tag">模拟IAA激励</span>
           </button>
           <button class="btn-primary btn-restart" id="btn-restart" type="button">再来一局</button>
+          <button class="btn-secondary" id="btn-over-levels" type="button" style="display:none;">📋 返回 50 关列表</button>
           <button class="btn-secondary" id="btn-open-skin-over" type="button">🎨 更换球球皮肤</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 关卡通关胜利弹窗 -->
+    <div class="modal-backdrop" id="win-modal">
+      <div class="modal-card">
+        <div class="modal-title" id="win-title">🎉 第 1 关通关成功！</div>
+        <div class="over-badge new-best" id="win-badge">✨ 最快通关新纪录!</div>
+        <div class="over-score-label">本关通关用时</div>
+        <div class="over-score win" id="win-time">12.34s</div>
+        <div class="over-grid">
+          <div class="over-stat-box">
+            <span>历史最快</span>
+            <b id="win-best-time">12.34s</b>
+          </div>
+          <div class="over-stat-box">
+            <span>本关得分</span>
+            <b id="win-score">0 分</b>
+          </div>
+          <div class="over-stat-box">
+            <span>最大连穿</span>
+            <b id="win-combo">0 层</b>
+          </div>
+        </div>
+        <div class="btn-stack">
+          <button class="btn-primary btn-win-next" id="btn-next-level" type="button">▶ 挑战下一关</button>
+          <button class="btn-primary btn-restart" id="btn-replay-level" type="button">↻ 重刷更快纪录</button>
+          <button class="btn-secondary" id="btn-win-levels" type="button">📋 返回 50 关列表</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 个人主页弹窗 -->
+    <div class="modal-backdrop" id="profile-modal">
+      <div class="modal-card">
+        <button class="modal-close-top" id="btn-close-profile" type="button">✕ 返回</button>
+        <div class="modal-title">👤 玩家个人主页</div>
+
+        <div class="profile-hero">
+          <div class="profile-avatar" id="profile-avatar"></div>
+          <div class="profile-info">
+            <div class="profile-name-row">
+              <div class="profile-name" id="profile-name">霓虹球手</div>
+              <button class="btn-edit-name" id="btn-edit-name" type="button">✏️ 改名</button>
+            </div>
+            <div class="profile-id" id="profile-id">ID: FG-000000</div>
+          </div>
+        </div>
+
+        <div class="profile-section-title">📊 双模式战绩记录</div>
+        <div class="profile-records">
+          <div class="rec-card stage">
+            <div class="rec-title">⚡ 进阶闯关版</div>
+            <div class="rec-line">已通关：<b id="prof-stage-cleared">0 / 50 关</b></div>
+            <div class="rec-line">最快单关：<b id="prof-stage-fastest">--</b></div>
+          </div>
+          <div class="rec-card classic">
+            <div class="rec-title">♾️ 经典无尽版</div>
+            <div class="rec-line">最高得分：<b id="prof-classic-score">0 分</b></div>
+            <div class="rec-line">最深记录：<b id="prof-classic-floor">第 1 层</b></div>
+            <div class="rec-line">最大连穿：<b id="prof-classic-combo">0 层</b></div>
+          </div>
+        </div>
+
+        <div class="profile-section-title">🎨 皮肤图鉴（总收集 <span id="prof-skin-total" style="color:#67e8f9;">6/100</span>）</div>
+        <div class="profile-skin-tabs">
+          <button class="pskin-tab active" id="tab-skin-unlocked" type="button">已解锁 (6)</button>
+          <button class="pskin-tab" id="tab-skin-locked" type="button">未解锁 (13)</button>
+        </div>
+        <div class="profile-skin-grid" id="profile-skin-grid"></div>
       </div>
     </div>
 
     <!-- 皮肤弹窗 -->
     <div class="modal-backdrop" id="skin-modal">
       <div class="modal-card">
-        <div class="modal-title">球球皮肤图鉴</div>
+        <button class="modal-close-top" id="btn-close-skin-top" type="button">✕ 返回</button>
+        <div class="modal-title">🎨 皮肤仓库 <span id="modal-skin-progress" style="font-size:13px;color:#67e8f9;margin-left:6px;">6/100</span></div>
         <div class="skin-grid" id="skin-grid"></div>
-        <div class="skin-tip" id="skin-tip">不同皮肤自带专属发光拖尾与颜料飞溅</div>
+        <div class="skin-coming">✨ 当前版本已实装 <b>27 款</b> 3D 立体圣衣/光环/萌宠/实物皮肤<br/>其余神秘限定皮肤持续更新中（总图鉴 100 款）</div>
+        <div class="skin-tip" id="skin-tip">点击皮肤即可切换，未解锁皮肤点击可免费体验解锁</div>
         <button class="btn-primary btn-restart" id="btn-close-skin" type="button">完成返回</button>
       </div>
     </div>
@@ -810,128 +1377,444 @@
     errorBanner.style.display = 'block';
     errorBanner.innerHTML = '<b>页面初始化遇到问题：</b><br/>' + msg;
   }
-  window.addEventListener('error', (e) => {
-    showFatalError(e.message || '未知脚本错误');
-  });
-
+  window.addEventListener('error', (e) => showFatalError(e.message || '未知脚本错误'));
   if (typeof THREE === 'undefined') {
-    showFatalError('未找到本地 3D 引擎文件 ./three.min.js，请确认压缩包/目录完整。');
+    showFatalError('未找到本地 3D 引擎文件 ./three.min.js，请确认文件完整。');
     return;
   }
 
   /* =========================================================
-     1. 主题配置（默认赛博霓虹，支持一键切怀旧蓝/治愈马卡龙）
+     1. 50 关进阶关卡设计表（5 大章节梯度递进，前 4 关纯爽热身）
+     ========================================================= */
+  const STAGE_LEVELS = Array.from({ length: 50 }, (_, idx) => {
+    const id = idx + 1;
+    if (id <= 4) {
+      return {
+        id, name: `第 ${id} 关`, layers: 16 + id * 2,
+        gapMin: 3, gapMax: id <= 2 ? 4 : 3, hazardMax: id <= 2 ? 1 : 2,
+        shieldChance: 0, springChance: 0, spinChance: 0,
+        tag: id === 1 ? '纯爽热身' : '纯爽狂暴', mech: false,
+        desc: id === 1 ? '超大缺口 · 初体验狂暴节奏' : '轻松连穿 · 蓄满即爆发'
+      };
+    }
+    if (id <= 10) {
+      return {
+        id, name: `第 ${id} 关`, layers: 24 + (id - 4) * 2,
+        gapMin: 2, gapMax: 3, hazardMax: id <= 6 ? 2 : 3,
+        shieldChance: 0.22, springChance: 0, spinChance: 0,
+        tag: '🛡️ 护盾', mech: true,
+        desc: id === 5 ? '解锁护盾晶体 · 抵消红块失误' : '红块加密 · 巧用护盾突围'
+      };
+    }
+    if (id <= 16) {
+      return {
+        id, name: `第 ${id} 关`, layers: 36 + (id - 10) * 2,
+        gapMin: 2, gapMax: id <= 13 ? 3 : 2, hazardMax: 3,
+        shieldChance: 0.18, springChance: 0.24, spinChance: 0,
+        tag: '🌀 弹簧垫', mech: true,
+        desc: id === 11 ? '解锁弹簧加高垫 · 超级弹跳' : '护盾+弹簧 · 空中精准控节奏'
+      };
+    }
+    if (id <= 28) {
+      return {
+        id, name: `第 ${id} 关`, layers: 48 + (id - 16),
+        gapMin: 2, gapMax: 2, hazardMax: id <= 22 ? 3 : 4,
+        shieldChance: 0.18, springChance: 0.22, spinChance: 0.22 + (id - 16) * 0.012,
+        tag: '⚙️ 自转层', mech: true,
+        desc: id === 17 ? '解锁自转机关层 · 动态瞄准' : '旋转齿轮迷阵 · 预判落点'
+      };
+    }
+    if (id <= 40) {
+      return {
+        id, name: `第 ${id} 关`, layers: 60 + (id - 28),
+        gapMin: 2, gapMax: 2, hazardMax: 4,
+        shieldChance: 0.20, springChance: 0.22, spinChance: 0.34 + (id - 28) * 0.008,
+        tag: '🔥 深渊', mech: true,
+        desc: '极速深渊耐力战 · 全机关博弈'
+      };
+    }
+    return {
+      id, name: `第 ${id} 关`, layers: 72 + (id - 40) + (id === 50 ? 6 : 0),
+      gapMin: 2, gapMax: 2, hazardMax: 4,
+      shieldChance: 0.22, springChance: 0.24, spinChance: 0.44 + (id - 40) * 0.008,
+      tag: id === 50 ? '👑 终极关' : '👑 传说', mech: true,
+      desc: id === 50 ? '终极第 50 关 · 传说深渊冲刺' : '传说级全机关挑战 · 冲刺最快用时'
+    };
+  });
+
+  /* =========================================================
+     2. 主题 & 皮肤配置
      ========================================================= */
   const THEMES = [
     {
-      id: 'cyber',
-      name: '赛博霓虹',
-      lightHud: false,
+      id: 'cyber', name: '赛博霓虹', lightHud: false,
       stageBg: 'radial-gradient(circle at 50% 22%, #1b2854 0%, #080b18 78%)',
-      pillarColor: 0x151b32,
-      pillarRoughness: 0.24,
-      pillarMetalness: 0.52,
-      safeColor: 0x1c2544,
-      safeRoughness: 0.22,
-      safeMetalness: 0.56,
-      hazardColor: 0xff2a85,
-      hazardEmissive: 0xa8004d,
-      hazardEmissiveIntensity: 0.72,
-      edgeGlow: true,
-      edgeSafeColor: 0x00e5ff,
-      edgeHazardColor: 0xff70b8,
-      ambientIntensity: 0.62,
-      dirColor: 0xbbeeff,
-      dirIntensity: 1.08,
-      rimColor: 0x7c3aed,
-      rimIntensity: 0.95
+      pillarColor: 0x151b32, pillarRoughness: 0.24, pillarMetalness: 0.52,
+      safeColor: 0x1c2544, safeRoughness: 0.22, safeMetalness: 0.56,
+      hazardColor: 0xff2a85, hazardEmissive: 0xa8004d, hazardEmissiveIntensity: 0.72,
+      edgeGlow: true, edgeSafeColor: 0x00e5ff, edgeHazardColor: 0xff70b8,
+      ambientIntensity: 0.62, dirColor: 0xbbeeff, dirIntensity: 1.08, rimColor: 0x7c3aed, rimIntensity: 0.95
     },
     {
-      id: 'classic',
-      name: '怀旧经典',
-      lightHud: true,
+      id: 'classic', name: '怀旧经典', lightHud: true,
       stageBg: 'linear-gradient(180deg, #e7edf5 0%, #cfd8e5 100%)',
-      pillarColor: 0xf7f9fc,
-      pillarRoughness: 0.45,
-      pillarMetalness: 0.05,
-      safeColor: 0x2f3542,
-      safeRoughness: 0.42,
-      safeMetalness: 0.12,
-      hazardColor: 0xff6b2b,
-      hazardEmissive: 0x441200,
-      hazardEmissiveIntensity: 0.22,
-      edgeGlow: false,
-      edgeSafeColor: 0xffffff,
-      edgeHazardColor: 0xffaa66,
-      ambientIntensity: 0.84,
-      dirColor: 0xffffff,
-      dirIntensity: 0.96,
-      rimColor: 0x88d4ff,
-      rimIntensity: 0.45
+      pillarColor: 0xf7f9fc, pillarRoughness: 0.45, pillarMetalness: 0.05,
+      safeColor: 0x2f3542, safeRoughness: 0.42, safeMetalness: 0.12,
+      hazardColor: 0xff6b2b, hazardEmissive: 0x441200, hazardEmissiveIntensity: 0.22,
+      edgeGlow: false, edgeSafeColor: 0xffffff, edgeHazardColor: 0xffaa66,
+      ambientIntensity: 0.84, dirColor: 0xffffff, dirIntensity: 0.96, rimColor: 0x88d4ff, rimIntensity: 0.45
     },
     {
-      id: 'macaron',
-      name: '治愈马卡龙',
-      lightHud: true,
-      stageBg: 'linear-gradient(180deg, #dff6f0 0%, #fef3e2 100%)',
-      pillarColor: 0xfffaf2,
-      pillarRoughness: 0.35,
-      pillarMetalness: 0.04,
-      safeColor: 0x6ec6d9,
-      safeRoughness: 0.32,
-      safeMetalness: 0.06,
-      hazardColor: 0xff7b7b,
-      hazardEmissive: 0x441010,
-      hazardEmissiveIntensity: 0.2,
-      edgeGlow: false,
-      edgeSafeColor: 0xffffff,
-      edgeHazardColor: 0xffb3b3,
-      ambientIntensity: 0.9,
-      dirColor: 0xfff7ed,
-      dirIntensity: 0.9,
-      rimColor: 0xffd6a5,
-      rimIntensity: 0.4
+      id: 'macaron', name: '治愈马卡龙', lightHud: true,
+      stageBg: 'linear-gradient(180deg, #ffeef6 0%, #fff6e6 50%, #e2f7f1 100%)',
+      pillarColor: 0xfffdf9, pillarRoughness: 0.3, pillarMetalness: 0.02,
+      safeColor: 0xffb3c6, safeRoughness: 0.28, safeMetalness: 0.02,
+      hazardColor: 0xff3b6b, hazardEmissive: 0x5c0018, hazardEmissiveIntensity: 0.28,
+      edgeGlow: false, edgeSafeColor: 0xffffff, edgeHazardColor: 0xff9eb5,
+      ambientIntensity: 0.96, dirColor: 0xfff8f0, dirIntensity: 0.88, rimColor: 0xffd1e6, rimIntensity: 0.55,
+      multiColor: true
     }
   ];
 
   /* =========================================================
-     2. 经典皮肤图鉴（8 款）
+     2. 主题 & 27 款《球球大作战》风 3D 立体圣衣/光环/萌宠/实物皮肤（总图鉴 100 款）
      ========================================================= */
+  const TOTAL_SKIN_CATALOG = 100;
   const SKINS = [
-    { id: 'cyber-blue', name: '赛博电蓝', color: 0x00e5ff, emissive: 0x0088cc, splash: 0x00f0ff, css: '#00e5ff', unlockScore: 0 },
-    { id: 'classic-blue', name: '经典果冻', color: 0x22b8ff, emissive: 0x0a4b78, splash: 0x2ec4ff, css: '#22b8ff', unlockScore: 0 },
-    { id: 'neon-pink', name: '霓虹粉紫', color: 0xe879f9, emissive: 0x9333ea, splash: 0xf0abfc, css: '#e879f9', unlockScore: 15 },
-    { id: 'gold-star', name: '黄金新星', color: 0xfacc15, emissive: 0xb45309, splash: 0xfde047, css: '#facc15', unlockScore: 30 },
-    { id: 'toxic-green', name: '荧光绿核', color: 0x34d399, emissive: 0x047857, splash: 0x6ee7b7, css: '#34d399', unlockScore: 50 },
-    { id: 'crimson-core', name: '烈焰赤核', color: 0xfb7185, emissive: 0xbe123c, splash: 0xff5c7c, css: '#fb7185', unlockScore: 80 },
-    { id: 'basketball', name: '街头篮球', color: 0xf97316, emissive: 0x9a3412, splash: 0xfb923c, css: '#f97316', unlockScore: 120 },
-    { id: 'void-aurora', name: '极光黑洞', color: 0x818cf8, emissive: 0x4338ca, splash: 0xa5b4fc, css: '#818cf8', unlockScore: 180 }
+    // UR 传说圣衣/萌宠（4 款）
+    { id: 'angel',        name: '圣光大天使', tier: 'UR',  tex: 'angel',      color: 0xffffff, baseHex: '#fde047', emissive: 0xf59e0b, emissiveInt: 0.35, splash: 0xfef08a, addon: 'angel-wings',  trail: 'gold',     shockwave: 0xfde047, spinBall: false, unlockScore: 0 },
+    { id: 'unicorn',      name: '彩虹独角兽', tier: 'UR',  tex: 'rainbow',    color: 0xffffff, baseHex: '#f472b6', emissive: 0x9d174d, emissiveInt: 0.3,  splash: 0xf472b6, addon: 'unicorn-top',  trail: 'rainbow',  shockwave: 0xf472b6, spinBall: true,  unlockScore: 0 },
+    { id: 'demon',        name: '炽焰堕天使', tier: 'UR',  tex: 'lava',       color: 0xffffff, baseHex: '#ff3b30', emissive: 0x991b1b, emissiveInt: 0.65, splash: 0xff3b30, addon: 'demon-wings',  trail: 'fire',     shockwave: 0xff2a55, spinBall: false, unlockScore: 60 },
+    { id: 'mecha',        name: '机甲先祖核', tier: 'UR',  tex: 'circuit',    color: 0xffffff, baseHex: '#00e5ff', emissive: 0x0284c7, emissiveInt: 0.72, splash: 0x00e5ff, addon: 'mecha-wings',  trail: 'electric', shockwave: 0x00e5ff, spinBall: false, unlockScore: 80 },
+
+    // SSR 炫酷光环/至尊/拟人（5 款）
+    { id: 'magic',        name: '紫微魔法阵', tier: 'SSR', tex: 'aurora',     color: 0xffffff, baseHex: '#c084fc', emissive: 0x581c87, emissiveInt: 0.55, splash: 0xc084fc, addon: 'magic-circle', trail: 'stardust', shockwave: 0xc084fc, spinBall: true,  unlockScore: 0 },
+    { id: 'panda',        name: '功夫国宝熊', tier: 'SSR', tex: 'panda',      color: 0xffffff, baseHex: '#f8fafc', emissive: 0x1e293b, emissiveInt: 0.14, splash: 0x4ade80, addon: 'panda-ears',   trail: 'solid',    shockwave: 0x4ade80, spinBall: false, unlockScore: 0 },
+    { id: 'king',         name: '黄金帝王冠', tier: 'SSR', tex: 'royal',      color: 0xffffff, baseHex: '#facc15', emissive: 0x1e3a8a, emissiveInt: 0.35, splash: 0xfacc15, addon: 'crown',        trail: 'gold',     shockwave: 0xfacc15, spinBall: true,  unlockScore: 30 },
+    { id: 'sun',          name: '烈焰太阳神', tier: 'SSR', tex: 'sun',        color: 0xffffff, baseHex: '#fbbf24', emissive: 0xd97706, emissiveInt: 0.9,  splash: 0xfde047, addon: 'halo',         trail: 'fire',     shockwave: 0xf97316, spinBall: true,  unlockScore: 40 },
+    { id: 'void-aurora',  name: '银河黑洞',   tier: 'SSR', tex: 'aurora',     color: 0xffffff, baseHex: '#6366f1', emissive: 0x312e81, emissiveInt: 0.65, splash: 0xa5b4fc, addon: 'double-ring',  trail: 'stardust', shockwave: 0xa855f7, spinBall: true,  unlockScore: 50 },
+
+    // SR 潮玩/星球/艺术纹路（5 款）
+    { id: 'rabbit',       name: '赛博电音兔', tier: 'SR',  tex: 'neonpink',   color: 0xffffff, baseHex: '#e879f9', emissive: 0x86198f, emissiveInt: 0.45, splash: 0xf0abfc, addon: 'rabbit-ears',  trail: 'electric', shockwave: 0xf0abfc, spinBall: false, unlockScore: 25 },
+    { id: 'earth',        name: '蔚蓝地球',   tier: 'SR',  tex: 'earth',      color: 0xffffff, baseHex: '#1d8cf8', emissive: 0x082f49, emissiveInt: 0.32, splash: 0x38bdf8, addon: 'satellite',    trail: 'solid',    shockwave: 0x38bdf8, spinBall: true,  unlockScore: 0 },
+    { id: 'saturn',       name: '梦幻土星',   tier: 'SR',  tex: 'saturn',     color: 0xffffff, baseHex: '#e9c46a', emissive: 0x5c4014, emissiveInt: 0.32, splash: 0xfde68a, addon: 'ring',         trail: 'solid',    shockwave: 0xfbbf24, spinBall: true,  unlockScore: 20 },
+    { id: 'lava-crack',   name: '熔岩裂纹',   tier: 'SR',  tex: 'lava',       color: 0xffffff, baseHex: '#ff5500', emissive: 0x9a3412, emissiveInt: 0.72, splash: 0xff5500, addon: 'none',         trail: 'fire',     shockwave: 0xff4500, spinBall: true,  unlockScore: 35 },
+    { id: 'porcelain',    name: '青花瓷韵',   tier: 'SR',  tex: 'porcelain',  color: 0xffffff, baseHex: '#60a5fa', emissive: 0x1e3a8a, emissiveInt: 0.18, splash: 0x3b82f6, addon: 'none',         trail: 'solid',    shockwave: 0x60a5fa, spinBall: true,  unlockScore: 45 },
+
+    // R 实物运动/星球/美食（11 款）
+    { id: 'watermelon',   name: '冰镇大西瓜', tier: 'R',   tex: 'watermelon', color: 0xffffff, baseHex: '#22c55e', emissive: 0x14532d, emissiveInt: 0.22, splash: 0x4ade80, addon: 'stem',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 0 },
+    { id: 'basketball',   name: '街头篮球',   tier: 'R',   tex: 'basketball', color: 0xffffff, baseHex: '#f97316', emissive: 0x431407, emissiveInt: 0.25, splash: 0xfb923c, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 0 },
+    { id: 'football',     name: '经典足球',   tier: 'R',   tex: 'football',   color: 0xffffff, baseHex: '#f8fafc', emissive: 0x1e293b, emissiveInt: 0.2,  splash: 0xe2e8f0, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 10 },
+    { id: 'mars',         name: '红色火星',   tier: 'R',   tex: 'mars',       color: 0xffffff, baseHex: '#e05a33', emissive: 0x5c1808, emissiveInt: 0.3,  splash: 0xf97316, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 12 },
+    { id: 'moon',         name: '皎洁月球',   tier: 'R',   tex: 'moon',       color: 0xffffff, baseHex: '#cbd5e1', emissive: 0x334155, emissiveInt: 0.25, splash: 0xe2e8f0, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 15 },
+    { id: 'billiard8',    name: '黑八台球',   tier: 'R',   tex: 'billiard8',  color: 0xffffff, baseHex: '#18181b', emissive: 0x09090b, emissiveInt: 0.2,  splash: 0x94a3b8, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 18 },
+    { id: 'tennis',       name: '荧光网球',   tier: 'R',   tex: 'tennis',     color: 0xffffff, baseHex: '#bef264', emissive: 0x3f6212, emissiveInt: 0.25, splash: 0xd9f99d, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 22 },
+    { id: 'baseball',     name: '经典棒球',   tier: 'R',   tex: 'baseball',   color: 0xffffff, baseHex: '#f8fafc', emissive: 0x475569, emissiveInt: 0.2,  splash: 0xfca5a5, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 26 },
+    { id: 'orange',       name: '多汁甜橙',   tier: 'R',   tex: 'orange',     color: 0xffffff, baseHex: '#fb923c', emissive: 0x7c2d12, emissiveInt: 0.22, splash: 0xfdba74, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 32 },
+    { id: 'donut',        name: '草莓甜点',   tier: 'R',   tex: 'donut',      color: 0xffffff, baseHex: '#f472b6', emissive: 0x831843, emissiveInt: 0.25, splash: 0xf9a8d4, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 38 },
+    { id: 'cookie',       name: '曲奇饼干',   tier: 'R',   tex: 'cookie',     color: 0xffffff, baseHex: '#d97706', emissive: 0x451a03, emissiveInt: 0.22, splash: 0xfcd34d, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 44 },
+    { id: 'pumpkin',      name: '萌趣南瓜',   tier: 'R',   tex: 'pumpkin',    color: 0xffffff, baseHex: '#ea580c', emissive: 0x7c2d12, emissiveInt: 0.25, splash: 0xfb923c, addon: 'stem',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 55 },
+
+    // N 经典果冻（2 款）
+    { id: 'cyber-blue',   name: '赛博电蓝',   tier: 'N',   tex: 'cyber',      color: 0xffffff, baseHex: '#00e5ff', emissive: 0x0077bb, emissiveInt: 0.45, splash: 0x00f0ff, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 0 },
+    { id: 'classic-blue', name: '经典果冻',   tier: 'N',   tex: 'jelly',      color: 0xffffff, baseHex: '#22b8ff', emissive: 0x0a4b78, emissiveInt: 0.35, splash: 0x2ec4ff, addon: 'none',         trail: 'solid',    shockwave: null,     spinBall: true,  unlockScore: 0 }
   ];
 
+  const skinTextureCache = {};
+  const skinPreviewCache = {};
+
+  function buildSkinCanvas(type) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    const W = 512, H = 256;
+
+    if (type === 'angel') {
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#fffbeb'); gr.addColorStop(0.5, '#fef3c7'); gr.addColorStop(1, '#fde68a');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(0, H * 0.5); g.lineTo(W, H * 0.5); g.stroke();
+      g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(W * 0.25, H * 0.5, 22, 0, Math.PI * 2); g.fill();
+    } else if (type === 'lava') {
+      g.fillStyle = '#140c0c'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#ff3b30'; g.lineWidth = 8;
+      for (let i = 0; i < 14; i++) {
+        g.beginPath(); let x = (i * 48) % W, y = 0; g.moveTo(x, y);
+        while (y < H) { y += 28; x += Math.sin(i + y * 0.1) * 26; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.strokeStyle = '#fde047'; g.lineWidth = 2.5;
+      for (let i = 0; i < 14; i++) {
+        g.beginPath(); let x = (i * 48) % W, y = 0; g.moveTo(x, y);
+        while (y < H) { y += 28; x += Math.sin(i + y * 0.1) * 26; g.lineTo(x, y); }
+        g.stroke();
+      }
+    } else if (type === 'rainbow') {
+      const gr = g.createLinearGradient(0, 0, W, H);
+      ['#ff6b9d', '#ffd166', '#6ee7b7', '#67e8f9', '#a78bfa', '#f472b6'].forEach((col, i, a) => gr.addColorStop(i / (a.length - 1), col));
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    } else if (type === 'circuit') {
+      g.fillStyle = '#09152b'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#00e5ff'; g.lineWidth = 4;
+      for (let y = 26; y < H; y += 38) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(W * 0.35, y); g.lineTo(W * 0.42, y + 14); g.lineTo(W * 0.72, y + 14); g.lineTo(W * 0.78, y); g.lineTo(W, y); g.stroke();
+      }
+    } else if (type === 'royal') {
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, '#1e3a8a'); gr.addColorStop(0.5, '#1d4ed8'); gr.addColorStop(1, '#172554');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#facc15'; g.lineWidth = 8; g.strokeRect(0, 26, W, H - 52);
+      g.fillStyle = '#fde047';
+      for (let x = 32; x < W; x += 64) { g.beginPath(); g.arc(x, H / 2, 10, 0, Math.PI * 2); g.fill(); }
+    } else if (type === 'panda') {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      const cx = 128, cy = 128;
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.ellipse(cx - 28, cy - 8, 18, 24, 0.25, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 28, cy - 8, 18, 24, -0.25, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(cx - 24, cy - 14, 6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(cx + 32, cy - 14, 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ff8fab';
+      g.beginPath(); g.ellipse(cx - 46, cy + 16, 11, 7, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 46, cy + 16, 11, 7, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.ellipse(cx, cy + 12, 9, 6, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#0f172a'; g.lineWidth = 4;
+      g.beginPath(); g.arc(cx - 7, cy + 20, 7, 0, Math.PI); g.stroke();
+      g.beginPath(); g.arc(cx + 7, cy + 20, 7, 0, Math.PI); g.stroke();
+    } else if (type === 'porcelain') {
+      g.fillStyle = '#f8fafc'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#1d4ed8'; g.lineWidth = 5;
+      g.strokeRect(0, 22, W, 8); g.strokeRect(0, H - 30, W, 8);
+      for (let i = 0; i < 8; i++) {
+        const cx = i * 64 + 32, cy = H / 2;
+        g.beginPath(); g.arc(cx, cy, 22, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = 'rgba(29, 78, 216, 0.25)'; g.fill();
+        g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fillStyle = '#1e40af'; g.fill();
+      }
+    } else if (type === 'earth') {
+      g.fillStyle = '#1565c0'; g.fillRect(0, 0, W, H);
+      // 大陆
+      g.fillStyle = '#34d399';
+      [[90, 95, 65, 42], [230, 80, 80, 50], [385, 115, 72, 48], [160, 175, 55, 32], [320, 185, 48, 28]].forEach(([x, y, rx, ry]) => {
+        g.beginPath(); g.ellipse(x, y, rx, ry, 0.25, 0, Math.PI * 2); g.fill();
+      });
+      // 极地冰盖 + 云带
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      g.fillRect(0, 0, W, 18); g.fillRect(0, H - 18, W, 18);
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      [[60, 65, 70, 10], [280, 130, 90, 12], [420, 75, 65, 9], [180, 200, 80, 10]].forEach(([x, y, rx, ry]) => {
+        g.beginPath(); g.ellipse(x, y, rx, ry, -0.1, 0, Math.PI * 2); g.fill();
+      });
+    } else if (type === 'mars') {
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#c84b28'); grad.addColorStop(0.5, '#e86f3a'); grad.addColorStop(1, '#b03a1e');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(110, 28, 12, 0.45)';
+      [[80, 90, 28], [200, 150, 38], [340, 85, 24], [430, 165, 32], [140, 195, 18], [280, 190, 20]].forEach(([x, y, r]) => {
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      });
+      g.fillStyle = 'rgba(255, 224, 200, 0.55)';
+      g.fillRect(0, 0, W, 12); g.fillRect(0, H - 12, W, 12);
+    } else if (type === 'sun') {
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#f59e0b'); grad.addColorStop(0.5, '#fde047'); grad.addColorStop(1, '#ea580c');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 36; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(234,88,12,0.45)';
+        g.beginPath(); g.arc((i * 47) % W, (i * 29) % H, 14 + (i % 5) * 6, 0, Math.PI * 2); g.fill();
+      }
+    } else if (type === 'moon') {
+      g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, W, H);
+      [[70, 80, 26], [190, 120, 36], [310, 70, 22], [410, 150, 30], [130, 190, 20], [270, 195, 18], [460, 75, 16]].forEach(([x, y, r]) => {
+        g.fillStyle = 'rgba(100, 116, 139, 0.45)';
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(241, 245, 249, 0.5)';
+        g.beginPath(); g.arc(x - r * 0.18, y - r * 0.18, r * 0.72, 0, Math.PI * 2); g.fill();
+      });
+    } else if (type === 'saturn') {
+      const bands = ['#f3d58d', '#d9a05b', '#fbe7b2', '#c88a4b', '#f6dca0', '#b8763c', '#f3d58d'];
+      bands.forEach((col, i) => {
+        g.fillStyle = col;
+        g.fillRect(0, (i * H) / bands.length, W, H / bands.length + 2);
+      });
+    } else if (type === 'basketball') {
+      g.fillStyle = '#ea580c'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#1c1917'; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+      g.beginPath(); g.moveTo(W * 0.25, 0); g.lineTo(W * 0.25, H); g.stroke();
+      g.beginPath(); g.moveTo(W * 0.75, 0); g.lineTo(W * 0.75, H); g.stroke();
+      g.beginPath(); g.ellipse(W * 0.5, H * 0.5, 95, 115, 0, 0, Math.PI * 2); g.stroke();
+    } else if (type === 'football') {
+      g.fillStyle = '#f8fafc'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#0f172a';
+      const pts = [[64, 64], [192, 64], [320, 64], [448, 64], [128, 164], [256, 164], [384, 164], [0, 164], [512, 164]];
+      pts.forEach(([cx, cy]) => {
+        g.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI / 2 + (k * Math.PI * 2) / 5;
+          const x = cx + Math.cos(a) * 32, y = cy + Math.sin(a) * 32;
+          if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath(); g.fill();
+      });
+    } else if (type === 'billiard8') {
+      g.fillStyle = '#111827'; g.fillRect(0, 0, W, H);
+      [128, 384].forEach(cx => {
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.arc(cx, H / 2, 46, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0f172a';
+        g.font = 'bold 58px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('8', cx, H / 2 + 3);
+      });
+    } else if (type === 'tennis') {
+      g.fillStyle = '#bef264'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#ffffff'; g.lineWidth = 14;
+      g.beginPath(); g.arc(W * 0.25, H / 2, 95, -Math.PI * 0.45, Math.PI * 0.45); g.stroke();
+      g.beginPath(); g.arc(W * 0.75, H / 2, 95, Math.PI * 0.55, Math.PI * 1.45); g.stroke();
+    } else if (type === 'baseball') {
+      g.fillStyle = '#f8fafc'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#ef4444'; g.lineWidth = 6; g.setLineDash([10, 8]);
+      g.beginPath(); g.arc(W * 0.25, H / 2, 92, -Math.PI * 0.45, Math.PI * 0.45); g.stroke();
+      g.beginPath(); g.arc(W * 0.75, H / 2, 92, Math.PI * 0.55, Math.PI * 1.45); g.stroke();
+      g.setLineDash([]);
+    } else if (type === 'cookie') {
+      g.fillStyle = '#d99a5b'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#451a03';
+      [[55, 70, 14], [140, 130, 16], [230, 65, 13], [320, 155, 17], [420, 85, 15], [110, 200, 13], [270, 205, 15], [450, 185, 14], [360, 50, 12]].forEach(([x, y, r]) => {
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      });
+    } else if (type === 'pumpkin') {
+      g.fillStyle = '#f97316'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = '#c2410c'; g.lineWidth = 6;
+      for (let x = 32; x < W; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+      g.fillStyle = '#15803d'; g.fillRect(0, 0, W, 24);
+    } else if (type === 'watermelon') {
+      g.fillStyle = '#4ade80'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#15803d';
+      for (let i = 0; i < 8; i++) {
+        const bx = i * 64 + 16;
+        g.beginPath();
+        g.moveTo(bx, 0);
+        for (let y = 0; y <= H; y += 24) g.lineTo(bx + (y % 48 === 0 ? 12 : -10), y);
+        for (let y = H; y >= 0; y -= 24) g.lineTo(bx + 26 + (y % 48 === 0 ? 10 : -12), y);
+        g.closePath(); g.fill();
+      }
+    } else if (type === 'orange') {
+      g.fillStyle = '#fb923c'; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(194, 65, 12, 0.25)';
+      for (let i = 0; i < 160; i++) {
+        g.beginPath(); g.arc((i * 37) % W, (i * 53) % H, 3, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#16a34a'; g.fillRect(0, 0, W, 22);
+    } else if (type === 'donut') {
+      g.fillStyle = '#f5cba7'; g.fillRect(0, 0, W, H);
+      // 粉色草莓糖霜上半部 + 波浪滴落
+      g.fillStyle = '#f472b6';
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * 0.58);
+      for (let x = W; x >= 0; x -= 32) g.lineTo(x, H * 0.58 + Math.sin(x * 0.08) * 18);
+      g.closePath(); g.fill();
+      // 五彩糖针
+      const sprinkles = ['#fef08a', '#38bdf8', '#ffffff', '#4ade80', '#fb7185'];
+      for (let i = 0; i < 42; i++) {
+        g.save();
+        g.translate((i * 43 + 18) % W, 26 + (i * 23) % 105);
+        g.rotate((i * 0.7) % Math.PI);
+        g.fillStyle = sprinkles[i % sprinkles.length];
+        g.fillRect(-8, -3, 16, 6);
+        g.restore();
+      }
+    } else if (type === 'neonpink') {
+      const grad = g.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#c026d3'); grad.addColorStop(0.5, '#f472b6'); grad.addColorStop(1, '#7c3aed');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 6;
+      for (let y = 36; y < H; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    } else if (type === 'aurora') {
+      const grad = g.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#1e1b4b'); grad.addColorStop(0.45, '#4f46e5'); grad.addColorStop(0.75, '#06b6d4'); grad.addColorStop(1, '#312e81');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      for (let i = 0; i < 45; i++) {
+        g.beginPath(); g.arc((i * 61) % W, (i * 37) % H, 2 + (i % 3), 0, Math.PI * 2); g.fill();
+      }
+    } else if (type === 'cyber') {
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#67e8f9'); grad.addColorStop(0.5, '#00e5ff'); grad.addColorStop(1, '#0284c7');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(0, H * 0.5); g.lineTo(W, H * 0.5); g.stroke();
+    } else {
+      const grad = g.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#7dd3fc'); grad.addColorStop(0.5, '#22b8ff'); grad.addColorStop(1, '#0369a1');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    }
+    return c;
+  }
+
+  function getSkinTexture(type) {
+    if (!skinTextureCache[type]) {
+      const canvas = buildSkinCanvas(type);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      skinTextureCache[type] = tex;
+      skinPreviewCache[type] = canvas.toDataURL('image/png');
+    }
+    return skinTextureCache[type];
+  }
+
+  function getSkinPreviewUrl(type) {
+    getSkinTexture(type);
+    return skinPreviewCache[type];
+  }
+
   /* =========================================================
-     3. 本地存档
+     3. 本地存档（经典最高分 + 10 关解锁进度 & 每关最快通关时间）
      ========================================================= */
-  const STORAGE_KEY = 'happy_ball_cyber_v1';
+  function makeRandomPlayerId() {
+    return 'FG-' + String(Math.floor(100000 + Math.random() * 900000));
+  }
+  const DEFAULT_UNLOCKED_SKINS = ['cyber-blue', 'classic-blue', 'angel', 'unicorn', 'magic', 'panda', 'earth', 'basketball', 'watermelon'];
+  const STORAGE_KEY = 'happy_ball_v2_save';
   let save = {
+    playerId: makeRandomPlayerId(),
+    playerName: '霓虹球手',
     bestScore: 0,
+    bestFloor: 1,
+    bestCombo: 0,
     themeIndex: 0,
     skinId: 'cyber-blue',
-    unlockedSkins: ['cyber-blue', 'classic-blue']
+    unlockedSkins: [...DEFAULT_UNLOCKED_SKINS],
+    unlockedLevel: 1,
+    unlockAllDemo: false,
+    levelBestTimes: {}
   };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('happy_ball_cyber_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
       save = { ...save, ...parsed };
-      if (!Array.isArray(save.unlockedSkins)) save.unlockedSkins = ['cyber-blue', 'classic-blue'];
+      if (!save.playerId) save.playerId = makeRandomPlayerId();
+      if (!save.playerName) save.playerName = '霓虹球手';
+      if (!Array.isArray(save.unlockedSkins)) save.unlockedSkins = [...DEFAULT_UNLOCKED_SKINS];
+      const validIds = new Set(SKINS.map(s => s.id));
+      save.unlockedSkins = save.unlockedSkins.filter(id => validIds.has(id));
+      DEFAULT_UNLOCKED_SKINS.forEach(id => {
+        if (!save.unlockedSkins.includes(id)) save.unlockedSkins.push(id);
+      });
+      if (!save.levelBestTimes || typeof save.levelBestTimes !== 'object') save.levelBestTimes = {};
     }
+    persistSave();
   } catch (_) {}
   function persistSave() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (_) {}
   }
 
   /* =========================================================
-     4. Web Audio 合成解压音效（方案 A：Q 弹水滴气泡 · 原版神还原）
+     4. Web Audio 合成音效（方案 A：Q 弹水滴气泡 + 进阶新音效）
      ========================================================= */
   class SoundFX {
     constructor() {
@@ -946,11 +1829,9 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
-
         const comp = this.ctx.createDynamicsCompressor();
         comp.threshold.value = -14;
         comp.ratio.value = 4;
-
         this.master = this.ctx.createGain();
         this.master.gain.value = 0.85;
         this.master.connect(comp).connect(this.ctx.destination);
@@ -960,9 +1841,7 @@
         const data = this.noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     }
     unlock() {
@@ -977,13 +1856,10 @@
         src.start(0);
       } catch (_) {}
     }
-    // 1. 弹跳：短促圆润的水滴气泡上扬“啵”
     bounce() {
-      const ctx = this.ensure();
-      if (!ctx) return;
+      const ctx = this.ensure(); if (!ctx) return;
       const now = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
+      const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(210, now);
       o.frequency.exponentialRampToValueAtTime(390, now + 0.068);
@@ -991,18 +1867,69 @@
       g.gain.linearRampToValueAtTime(0.45, now + 0.005);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
       o.connect(g).connect(this.master);
-      o.start(now);
-      o.stop(now + 0.09);
+      o.start(now); o.stop(now + 0.09);
     }
-    // 2. 连穿：清澈玻璃水滴五声音阶（越连越清亮）
+    spring() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(260, now);
+      o.frequency.exponentialRampToValueAtTime(860, now + 0.16);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.42, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.connect(g).connect(this.master);
+      o.start(now); o.stop(now + 0.21);
+    }
+    shieldGet() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [659.25, 987.77, 1318.5].forEach((f, i) => {
+        const t = now + i * 0.04;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.28, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        o.connect(g).connect(this.master);
+        o.start(t); o.stop(t + 0.19);
+      });
+    }
+    feverStart() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const t = now + i * 0.032;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.26, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        o.connect(g).connect(this.master);
+        o.start(t); o.stop(t + 0.28);
+      });
+    }
+    win() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+        const t = now + i * 0.055;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.28, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        o.connect(g).connect(this.master);
+        o.start(t); o.stop(t + 0.4);
+      });
+    }
     pass(combo) {
-      const ctx = this.ensure();
-      if (!ctx) return;
+      const ctx = this.ensure(); if (!ctx) return;
       const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
       const f = scale[Math.min(Math.max(0, combo - 1), scale.length - 1)];
       const now = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
+      const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(f * 0.86, now);
       o.frequency.exponentialRampToValueAtTime(f * 1.15, now + 0.055);
@@ -1010,76 +1937,57 @@
       g.gain.linearRampToValueAtTime(0.38, now + 0.005);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
       o.connect(g).connect(this.master);
-      o.start(now);
-      o.stop(now + 0.17);
+      o.start(now); o.stop(now + 0.17);
     }
-    // 3. 狂暴碎盘：清脆冰块微裂 + 温暖弹力低音 + 水晶溅落三音
     smash() {
-      const ctx = this.ensure();
-      if (!ctx) return;
+      const ctx = this.ensure(); if (!ctx) return;
       const now = ctx.currentTime;
       if (this.noiseBuffer) {
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 3200;
-        bp.Q.value = 1.8;
+        bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 1.8;
         const ng = ctx.createGain();
         ng.gain.setValueAtTime(0.36, now);
         ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
         src.connect(bp).connect(ng).connect(this.master);
-        src.start(now);
-        src.stop(now + 0.16);
+        src.start(now); src.stop(now + 0.16);
       }
-
-      const b = ctx.createOscillator();
-      const bg = ctx.createGain();
+      const b = ctx.createOscillator(), bg = ctx.createGain();
       b.type = 'sine';
       b.frequency.setValueAtTime(160, now);
       b.frequency.exponentialRampToValueAtTime(65, now + 0.18);
       bg.gain.setValueAtTime(0.45, now);
       bg.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       b.connect(bg).connect(this.master);
-      b.start(now);
-      b.stop(now + 0.21);
+      b.start(now); b.stop(now + 0.21);
 
       [987.77, 1318.5, 1567.98].forEach((f, i) => {
         const t = now + i * 0.025;
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.value = f;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
         g.gain.setValueAtTime(0.2, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
         o.connect(g).connect(this.master);
-        o.start(t);
-        o.stop(t + 0.19);
+        o.start(t); o.stop(t + 0.19);
       });
     }
-    // 4. 失败：柔和圆润的下坠音
     die() {
-      const ctx = this.ensure();
-      if (!ctx) return;
+      const ctx = this.ensure(); if (!ctx) return;
       const now = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
+      const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(340, now);
       o.frequency.exponentialRampToValueAtTime(140, now + 0.22);
       g.gain.setValueAtTime(0.35, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       o.connect(g).connect(this.master);
-      o.start(now);
-      o.stop(now + 0.26);
+      o.start(now); o.stop(now + 0.26);
     }
-    // 5. 按钮：水滴轻点“啵”
     ui() {
-      const ctx = this.ensure();
-      if (!ctx) return;
+      const ctx = this.ensure(); if (!ctx) return;
       const now = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
+      const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
       o.frequency.setValueAtTime(480, now);
       o.frequency.exponentialRampToValueAtTime(720, now + 0.045);
@@ -1087,14 +1995,13 @@
       g.gain.linearRampToValueAtTime(0.24, now + 0.004);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
       o.connect(g).connect(this.master);
-      o.start(now);
-      o.stop(now + 0.065);
+      o.start(now); o.stop(now + 0.065);
     }
   }
   const sfx = new SoundFX();
 
   /* =========================================================
-     5. 物理与游戏参数
+     5. 物理常量 & Three.js 场景
      ========================================================= */
   const PILLAR_R = 1.05;
   const RING_OUTER_R = 2.48;
@@ -1106,14 +2013,17 @@
   const BALL_Z = 1.82;
   const GRAVITY = -34.0;
   const BOUNCE_VY = 12.2;
+  const SPRING_VY = 16.4;
   const MAX_FALL_VY = -24.5;
   const COMBO_FURY_THRESHOLD = 3;
+  const FEVER_FIRST_DURATION = 1.2;  // 第 1 次狂暴：1.2 秒短爆发（爽但不直接砸穿整关）
+  const FEVER_NEXT_DURATION = 1.6;   // 第 2 次及以上：1.6 秒进阶爆发
+  const FEVER_COOLDOWN = 3.0;        // 狂暴结束后 3 秒冷却 CD
+  const FEVER_GRACE = 0.35;          // 狂暴刚结束 0.35 秒防踩红块冤死缓冲
 
-  /* =========================================================
-     6. Three.js 场景初始化
-     ========================================================= */
   const stageWrap = document.getElementById('stage-wrap');
   const canvasHost = document.getElementById('canvas-host');
+  const feverVignette = document.getElementById('fever-vignette');
 
   const initW = Math.max(300, canvasHost.clientWidth || stageWrap.clientWidth || 390);
   const initH = Math.max(500, canvasHost.clientHeight || stageWrap.clientHeight || 700);
@@ -1127,7 +2037,7 @@
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   } catch (err) {
-    showFatalError('当前浏览器未能启动 WebGL 3D 渲染，请尝试使用 Edge 或 Chrome 浏览器并开启硬件加速。<br/>' + err.message);
+    showFatalError('当前浏览器未能启动 WebGL 3D 渲染。<br/>' + err.message);
     return;
   }
   renderer.setSize(initW, initH);
@@ -1138,16 +2048,13 @@
 
   const ambientLight = new THREE.AmbientLight(0xffffff, 0.62);
   scene.add(ambientLight);
-
   const dirLight = new THREE.DirectionalLight(0xbbeeff, 1.08);
   dirLight.position.set(5, 11, 8);
   dirLight.castShadow = true;
   scene.add(dirLight);
-
   const rimLight = new THREE.DirectionalLight(0x7c3aed, 0.95);
   rimLight.position.set(-7, 4, -6);
   scene.add(rimLight);
-
   const ballLight = new THREE.PointLight(0x00e5ff, 1.65, 7.5);
   scene.add(ballLight);
 
@@ -1155,32 +2062,55 @@
   scene.add(towerGroup);
 
   const pillarMat = new THREE.MeshStandardMaterial({ color: 0x151b32, roughness: 0.24, metalness: 0.52 });
-  const pillarMesh = new THREE.Mesh(new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, 90, 36), pillarMat);
+  const pillarMesh = new THREE.Mesh(new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, 140, 36), pillarMat);
   pillarMesh.receiveShadow = true;
   towerGroup.add(pillarMesh);
 
   const safeMat = new THREE.MeshStandardMaterial({ color: 0x1c2544, roughness: 0.22, metalness: 0.56 });
+  // 法式马卡龙 6 色多彩甜点材质（草莓粉 / 薄荷绿 / 奶油黄 / 香芋紫 / 晴空蓝 / 蜜桃橘）
+  const macaronMats = [0xffb3c6, 0x9ee6cf, 0xffe599, 0xd8b4fe, 0x9ed8f6, 0xffc299].map(hex =>
+    new THREE.MeshStandardMaterial({ color: hex, roughness: 0.28, metalness: 0.02 })
+  );
   const hazardMat = new THREE.MeshStandardMaterial({
     color: 0xff2a85, emissive: 0xa8004d, emissiveIntensity: 0.72, roughness: 0.3, metalness: 0.15
   });
+  const springMat = new THREE.MeshStandardMaterial({
+    color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.78, roughness: 0.2, metalness: 0.2
+  });
+  const finishMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.45
+  });
   const edgeSafeMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.58 });
   const edgeHazardMat = new THREE.LineBasicMaterial({ color: 0xff70b8, transparent: true, opacity: 0.72 });
+  const edgeSpringMat = new THREE.LineBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.85 });
+
+  // 玩家球体容器（主球 + 3D 圣衣/光环/萌宠挂件 + 护盾球罩 + 拖尾）
+  const ballRoot = new THREE.Group();
+  scene.add(ballRoot);
 
   const ballMat = new THREE.MeshStandardMaterial({
     color: 0x00e5ff, emissive: 0x0088cc, emissiveIntensity: 0.75, roughness: 0.14, metalness: 0.18
   });
   const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 32), ballMat);
   ballMesh.castShadow = true;
-  scene.add(ballMesh);
+  ballRoot.add(ballMesh);
 
+  const addonGroup = new THREE.Group();
+  addonGroup.scale.setScalar(BALL_R / 0.54);
+  ballRoot.add(addonGroup);
+
+  const shieldAuraMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(BALL_R * 1.48, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.28, wireframe: true })
+  );
+  shieldAuraMesh.visible = false;
+  ballRoot.add(shieldAuraMesh);
+
+  const RAINBOW_HEX = [0xff4d6d, 0xff9f1c, 0xfde047, 0x4ade80, 0x38bdf8, 0x818cf8, 0xe879f9];
   const trailMeshes = [];
   const trailHistory = [];
   for (let i = 0; i < 9; i++) {
-    const tMat = new THREE.MeshBasicMaterial({
-      color: 0x00f0ff,
-      transparent: true,
-      opacity: 0.34 * (1 - i / 9)
-    });
+    const tMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.34 * (1 - i / 9) });
     const tMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * (0.9 - i * 0.08), 14, 14), tMat);
     tMesh.visible = false;
     scene.add(tMesh);
@@ -1189,9 +2119,164 @@
 
   const particles = [];
   const brokenPieces = [];
+  const shockwaves = [];
+  let skinAnimRefs = {};
+
+  function spawnShockwave(y, color) {
+    if (!color) return;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.34, 32),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, y + 0.03, BALL_Z);
+    scene.add(ring);
+    shockwaves.push({ mesh: ring, age: 0, maxAge: 0.45 });
+  }
+
+  function buildSkinAddon(addonType) {
+    while (addonGroup.children.length) addonGroup.remove(addonGroup.children[0]);
+    skinAnimRefs = {};
+    if (!addonType || addonType === 'none') return;
+
+    if (addonType === 'angel-wings') {
+      const g = new THREE.Group();
+      const featherMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef3c7, emissiveIntensity: 0.4, roughness: 0.25 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.75, metalness: 0.5, roughness: 0.2 });
+      const leftW = new THREE.Group(), rightW = new THREE.Group();
+      leftW.position.set(-0.46, 0.08, -0.05); rightW.position.set(0.46, 0.08, -0.05);
+      [{ len: 0.68, w: 0.13, y: 0.24, z: 0.4 }, { len: 0.58, w: 0.12, y: 0.1, z: 0.18 }, { len: 0.46, w: 0.1, y: -0.04, z: -0.04 }].forEach(f => {
+        const geo = new THREE.SphereGeometry(1, 12, 8);
+        const lf = new THREE.Mesh(geo, featherMat); lf.scale.set(f.len, f.w, 0.06); lf.position.set(-f.len * 0.6, f.y, 0); lf.rotation.z = f.z; leftW.add(lf);
+        const rf = new THREE.Mesh(geo, featherMat); rf.scale.set(f.len, f.w, 0.06); rf.position.set(f.len * 0.6, f.y, 0); rf.rotation.z = -f.z; rightW.add(rf);
+      });
+      g.add(leftW, rightW);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.042, 10, 32), goldMat);
+      halo.rotation.x = Math.PI / 2; halo.position.y = 0.8; g.add(halo);
+      addonGroup.add(g);
+      skinAnimRefs = { leftWing: leftW, rightWing: rightW, halo, haloBaseY: 0.8 };
+    } else if (addonType === 'demon-wings') {
+      const g = new THREE.Group();
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xff2a55, emissiveIntensity: 0.55, side: THREE.DoubleSide });
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, emissive: 0x7f1d1d, emissiveIntensity: 0.4 });
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.1); shape.quadraticCurveTo(0.45, 0.6, 0.88, 0.34);
+      shape.quadraticCurveTo(0.58, 0.14, 0.68, -0.08); shape.quadraticCurveTo(0.42, -0.04, 0.44, -0.22);
+      shape.quadraticCurveTo(0.22, -0.14, 0, -0.16); shape.closePath();
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false });
+      const rightW = new THREE.Group(); rightW.position.set(0.42, 0.08, -0.05); rightW.add(new THREE.Mesh(geo, wingMat));
+      const leftW = new THREE.Group(); leftW.position.set(-0.42, 0.08, -0.05); const lwM = new THREE.Mesh(geo, wingMat); lwM.scale.x = -1; leftW.add(lwM);
+      g.add(leftW, rightW);
+      [-0.24, 0.24].forEach(hx => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 10), hornMat);
+        horn.position.set(hx, 0.6, 0.05); horn.rotation.z = hx > 0 ? -0.45 : 0.45; g.add(horn);
+      });
+      addonGroup.add(g);
+      skinAnimRefs = { leftWing: leftW, rightWing: rightW };
+    } else if (addonType === 'mecha-wings') {
+      const g = new THREE.Group();
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00aaff, emissiveIntensity: 0.9, metalness: 0.6 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7 });
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.2, 0.18), cyanMat); visor.position.set(0, 0.08, 0.46); g.add(visor);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.25, 0.12), darkMat); frame.position.set(0, 0.08, 0.42); g.add(frame);
+      const leftW = new THREE.Group(), rightW = new THREE.Group();
+      leftW.position.set(-0.5, 0.06, -0.05); rightW.position.set(0.5, 0.06, -0.05);
+      [0.22, 0, -0.2].forEach((by, i) => {
+        const len = 0.68 - i * 0.14;
+        const lb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.085, 0.05), cyanMat); lb.position.set(-len * 0.55, by, 0); lb.rotation.z = 0.22 - i * 0.15; leftW.add(lb);
+        const rb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.085, 0.05), cyanMat); rb.position.set(len * 0.55, by, 0); rb.rotation.z = -0.22 + i * 0.15; rightW.add(rb);
+      });
+      g.add(leftW, rightW);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.028, 8, 36), cyanMat); ring.rotation.x = Math.PI * 0.42; g.add(ring);
+      addonGroup.add(g);
+      skinAnimRefs = { leftWing: leftW, rightWing: rightW, spinObj: ring };
+    } else if (addonType === 'unicorn-top') {
+      const g = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1f2, emissiveIntensity: 0.22 });
+      const snoutMat = new THREE.MeshStandardMaterial({ color: 0xffd6e7 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.35 });
+      const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xeab308, emissiveIntensity: 0.35 });
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.85, metalness: 0.5 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const gleamMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pet = new THREE.Group(); pet.position.set(0, 0.72, 0);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), whiteMat); body.scale.set(1.05, 0.92, 1.2); pet.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 16), whiteMat); head.position.set(0, 0.28, 0.11); pet.add(head);
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), snoutMat); snout.scale.set(1.15, 0.78, 0.85); snout.position.set(0, 0.22, 0.3); pet.add(snout);
+      [-0.095, 0.095].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeMat); eye.position.set(ex, 0.31, 0.295); pet.add(eye);
+        const gl = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), gleamMat); gl.position.set(ex + (ex > 0 ? 0.01 : -0.01), 0.326, 0.328); pet.add(gl);
+      });
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.28, 12), goldMat); horn.position.set(0, 0.58, 0.21); horn.rotation.x = 0.28; pet.add(horn);
+      [[0.05,0.46,0.14,pinkMat],[-0.04,0.48,0.04,yellowMat],[0.02,0.4,-0.08,cyanMat]].forEach(([mx,my,mz,mm]) => {
+        const t = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), mm); t.position.set(mx, my, mz); pet.add(t);
+      });
+      const lw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteMat); lw.scale.set(0.35, 0.8, 1.35); lw.position.set(-0.22, 0.1, -0.05); pet.add(lw);
+      const rw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteMat); rw.scale.set(0.35, 0.8, 1.35); rw.position.set(0.22, 0.1, -0.05); pet.add(rw);
+      g.add(pet); addonGroup.add(g);
+      skinAnimRefs = { pet, leftWing: lw, rightWing: rw };
+    } else if (addonType === 'magic-circle') {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+      const cyan = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      const rg = new THREE.Group(); rg.rotation.x = Math.PI * 0.42;
+      rg.add(new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.03, 8, 40), mat));
+      rg.add(new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.02, 8, 40), cyan));
+      [0, Math.PI / 3].forEach(rot => { const tri = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.02, 6, 3), mat); tri.rotation.z = rot; rg.add(tri); });
+      const cGeo = new THREE.OctahedronGeometry(0.1, 0);
+      for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; const cr = new THREE.Mesh(cGeo, i % 2 === 0 ? cyan : mat); cr.position.set(Math.cos(a) * 1.04, Math.sin(a) * 1.04, 0); rg.add(cr); }
+      addonGroup.add(rg);
+      skinAnimRefs = { spinObj: rg };
+    } else if (addonType === 'crown') {
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.65, metalness: 0.6 });
+      const gemMat = new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xff2a55, emissiveIntensity: 0.9 });
+      const crown = new THREE.Group(); crown.position.y = 0.62;
+      crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.15, 18), goldMat));
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 8), goldMat); sp.position.set(Math.cos(a) * 0.24, 0.16, Math.sin(a) * 0.24); crown.add(sp);
+        const gm = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), gemMat); gm.position.set(Math.cos(a) * 0.29, 0, Math.sin(a) * 0.29); crown.add(gm);
+      }
+      addonGroup.add(crown);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.025, 8, 36), goldMat); ring.rotation.x = Math.PI * 0.45; addonGroup.add(ring);
+      skinAnimRefs = { halo: crown, haloBaseY: 0.62, spinObj: ring };
+    } else if (addonType === 'panda-ears') {
+      const bm = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+      [-0.36, 0.36].forEach(ex => { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), bm); ear.position.set(ex, 0.44, 0); addonGroup.add(ear); });
+    } else if (addonType === 'rabbit-ears') {
+      const pm = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xd946ef, emissiveIntensity: 0.55 });
+      const cm = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 0.85 });
+      const geo = new THREE.CylinderGeometry(0.065, 0.085, 0.48, 12);
+      const le = new THREE.Mesh(geo, pm); le.position.set(-0.2, 0.72, 0); le.rotation.z = 0.22; addonGroup.add(le);
+      const re = new THREE.Mesh(geo, pm); re.position.set(0.2, 0.72, 0); re.rotation.z = -0.22; addonGroup.add(re);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.17, 0.14), cm); visor.position.set(0, 0.08, 0.46); addonGroup.add(visor);
+      skinAnimRefs = { leftWing: le, rightWing: re, isEar: true };
+    } else if (addonType === 'satellite') {
+      const piv = new THREE.Group();
+      const sat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x94a3b8, emissiveIntensity: 0.4 }));
+      sat.position.set(0.92, 0.14, 0); piv.add(sat); addonGroup.add(piv);
+      skinAnimRefs = { satPivot: piv };
+    } else if (addonType === 'ring' || addonType === 'double-ring') {
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.04, 10, 40), new THREE.MeshBasicMaterial({ color: addonType === 'ring' ? 0xfde68a : 0x00e5ff, transparent: true, opacity: 0.85 }));
+      r1.rotation.x = Math.PI * 0.42; addonGroup.add(r1);
+      skinAnimRefs = { spinObj: r1 };
+      if (addonType === 'double-ring') {
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.028, 10, 40), new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.72 }));
+        r2.rotation.x = -Math.PI * 0.36; addonGroup.add(r2);
+        skinAnimRefs.spinObj2 = r2;
+      }
+    } else if (addonType === 'halo') {
+      const h = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      h.rotation.x = Math.PI / 2; h.position.y = 0.8; addonGroup.add(h);
+      skinAnimRefs = { halo: h, haloBaseY: 0.8 };
+    } else if (addonType === 'stem') {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.25, 10), new THREE.MeshStandardMaterial({ color: 0x15803d }));
+      stem.position.set(0, 0.6, 0); stem.rotation.z = 0.35; addonGroup.add(stem);
+    }
+  }
 
   /* =========================================================
-     7. 几何体构造 & 关卡生成
+     6. 几何体构造 & 关卡生成（兼容经典无尽 + 10 关进阶闯关）
      ========================================================= */
   function createSectorGeometry(startAngle, arcAngle) {
     const shape = new THREE.Shape();
@@ -1210,11 +2295,7 @@
     shape.closePath();
 
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: RING_H,
-      bevelEnabled: true,
-      bevelThickness: RING_BEVEL,
-      bevelSize: RING_BEVEL,
-      bevelSegments: 2
+      depth: RING_H, bevelEnabled: true, bevelThickness: RING_BEVEL, bevelSize: RING_BEVEL, bevelSegments: 2
     });
     geo.rotateX(-Math.PI / 2);
     return geo;
@@ -1229,23 +2310,64 @@
   let nextLayerIndex = 0;
   let lastGapCenter = 0;
 
-  function buildLayerSectors(idx) {
+  function buildLayerSectors(idx, levelCfg) {
     const SLOTS = 12;
     const slotArc = (Math.PI * 2) / SLOTS;
     const types = new Array(SLOTS).fill('safe');
 
-    // 记录上一层缺口覆盖的槽位，前 18 层禁止在正下方埋危险红块（防初见杀！）
     const prevGapProtected = new Set();
     for (let d = -1; d <= 2; d++) {
       prevGapProtected.add((lastGapCenter + d + SLOTS) % SLOTS);
     }
 
     if (idx === 0) {
-      // 第 1 层：宽大 4 槽缺口，正前方(slot 9)安全，偏右一点点就是超大缺口
       [11, 0, 1, 2].forEach(s => { types[s] = 'gap'; });
       lastGapCenter = 0;
+    } else if (levelCfg) {
+      // 进阶闯关模式按关卡参数编排
+      const gapCount = levelCfg.gapMin + (Math.random() < 0.5 ? (levelCfg.gapMax - levelCfg.gapMin) : 0);
+      let startGap;
+      if (levelCfg.id <= 4 && idx < 10) {
+        const delta = Math.random() < 0.65 ? 1 : (Math.random() < 0.5 ? 0 : 2);
+        startGap = (lastGapCenter + delta + SLOTS) % SLOTS;
+      } else {
+        startGap = Math.floor(Math.random() * SLOTS);
+      }
+      for (let g = 0; g < gapCount; g++) types[(startGap + g) % SLOTS] = 'gap';
+      lastGapCenter = (startGap + Math.floor(gapCount / 2)) % SLOTS;
+
+      if (levelCfg.id <= 6 && Math.random() < 0.35) {
+        types[(startGap + 6) % SLOTS] = 'gap';
+      }
+
+      // 红块：每关前 2 层无红块保护
+      let hazardCount = 0;
+      if (idx >= 2) {
+        const progress = idx / levelCfg.layers;
+        hazardCount = Math.min(levelCfg.hazardMax, Math.max(1, Math.round(levelCfg.hazardMax * (0.45 + progress * 0.65))));
+      }
+      let placed = 0, tries = 0;
+      while (placed < hazardCount && tries < 36) {
+        tries++;
+        const s = Math.floor(Math.random() * SLOTS);
+        if (types[s] !== 'safe') continue;
+        if (levelCfg.id <= 5 && prevGapProtected.has(s)) continue;
+        if (types.filter(t => t === 'safe').length > 4) {
+          types[s] = 'hazard';
+          placed++;
+        }
+      }
+
+      // 弹簧垫（仅第 7~10 关出现）
+      if (levelCfg.springChance > 0 && idx >= 3 && Math.random() < levelCfg.springChance) {
+        const safeSlots = types.map((t, i) => t === 'safe' ? i : -1).filter(i => i >= 0);
+        if (safeSlots.length >= 2) {
+          const pick = safeSlots[Math.floor(Math.random() * safeSlots.length)];
+          types[pick] = 'spring';
+        }
+      }
     } else {
-      // 1. 缺口宽度与螺旋引导：前期宽大顺滑，后期紧凑刺激
+      // 经典无尽模式（沿用 V1.0 验收难度曲线）
       let gapCount = 4;
       if (idx >= 5 && idx < 14) gapCount = 3;
       else if (idx >= 14 && idx < 28) gapCount = Math.random() < 0.45 ? 3 : 2;
@@ -1253,43 +2375,41 @@
 
       let startGap;
       if (idx < 10) {
-        // 前 10 层温和螺旋错位（±1~2 槽），让新手轻松打出爽感连穿！
         const delta = Math.random() < 0.6 ? 1 : (Math.random() < 0.5 ? 0 : 2);
         startGap = (lastGapCenter + delta + SLOTS) % SLOTS;
       } else {
         startGap = Math.floor(Math.random() * SLOTS);
       }
-
-      for (let g = 0; g < gapCount; g++) {
-        types[(startGap + g) % SLOTS] = 'gap';
-      }
+      for (let g = 0; g < gapCount; g++) types[(startGap + g) % SLOTS] = 'gap';
       lastGapCenter = (startGap + Math.floor(gapCount / 2)) % SLOTS;
 
-      // 偶尔开第二处辅助缺口增加爽感路线
       if (idx >= 3 && idx < 24 && Math.random() < 0.35) {
-        const g2 = (startGap + 6 + Math.floor(Math.random() * 2)) % SLOTS;
-        types[g2] = 'gap';
+        types[(startGap + 6 + Math.floor(Math.random() * 2)) % SLOTS] = 'gap';
       }
 
-      // 2. 危险红块平滑递增：前 5 层完全无危险块，熟悉手感与连穿碎盘
       let hazardCount = 0;
       if (idx >= 5 && idx < 11) hazardCount = 1;
       else if (idx >= 11 && idx < 20) hazardCount = Math.random() < 0.55 ? 1 : 2;
       else if (idx >= 20 && idx < 35) hazardCount = 2;
       else if (idx >= 35) hazardCount = Math.random() < 0.5 ? 2 : 3;
 
-      let placed = 0;
-      let tries = 0;
+      let placed = 0, tries = 0;
       while (placed < hazardCount && tries < 36) {
         tries++;
         const s = Math.floor(Math.random() * SLOTS);
         if (types[s] !== 'safe') continue;
-        // 前 18 层严禁在上一层缺口正下方放危险块
         if (idx < 18 && prevGapProtected.has(s)) continue;
-        const safeLeft = types.filter(t => t === 'safe').length;
-        if (safeLeft > 4) {
+        if (types.filter(t => t === 'safe').length > 4) {
           types[s] = 'hazard';
           placed++;
+        }
+      }
+
+      // 经典无尽模式第 50 层起解锁绿色弹簧加高垫！
+      if (idx >= 50 && Math.random() < 0.22) {
+        const safeSlots = types.map((t, i) => t === 'safe' ? i : -1).filter(i => i >= 0);
+        if (safeSlots.length >= 2) {
+          types[safeSlots[Math.floor(Math.random() * safeSlots.length)]] = 'spring';
         }
       }
     }
@@ -1301,19 +2421,15 @@
       if (t === 'gap') { i++; continue; }
       let j = i + 1;
       while (j < SLOTS && types[j] === t) j++;
-      sectors.push({
-        type: t,
-        start: i * slotArc,
-        arc: (j - i) * slotArc
-      });
+      sectors.push({ type: t, start: i * slotArc, arc: (j - i) * slotArc });
       i = j;
     }
     return sectors;
   }
 
-  function spawnLayer(idx) {
+  function spawnLayer(idx, levelCfg = null) {
     const y = -idx * LAYER_GAP;
-    const sectors = buildLayerSectors(idx);
+    const sectors = buildLayerSectors(idx, levelCfg);
     const group = new THREE.Group();
     group.position.y = y;
 
@@ -1323,7 +2439,9 @@
 
     sectors.forEach(sec => {
       const geo = createSectorGeometry(sec.start, sec.arc);
-      const mesh = new THREE.Mesh(geo, sec.type === 'hazard' ? hazardMat : safeMat);
+      const layerSafeMat = theme.multiColor ? macaronMats[idx % macaronMats.length] : safeMat;
+      const mat = sec.type === 'hazard' ? hazardMat : (sec.type === 'spring' ? springMat : layerSafeMat);
+      const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.userData = { midAngle: sec.start + sec.arc * 0.5, type: sec.type };
@@ -1331,32 +2449,76 @@
       meshes.push(mesh);
 
       const edges = new THREE.EdgesGeometry(geo, 24);
-      const line = new THREE.LineSegments(edges, sec.type === 'hazard' ? edgeHazardMat : edgeSafeMat);
-      line.visible = theme.edgeGlow;
+      const eMat = sec.type === 'hazard' ? edgeHazardMat : (sec.type === 'spring' ? edgeSpringMat : edgeSafeMat);
+      const line = new THREE.LineSegments(edges, eMat);
+      line.visible = theme.edgeGlow || sec.type === 'spring';
       mesh.add(line);
       edgeLines.push(line);
     });
 
-    const spinSpeed = (idx >= 30 && Math.random() < 0.22)
-      ? (Math.random() < 0.5 ? 1 : -1) * (0.28 + Math.random() * 0.3)
-      : 0;
+    // 护盾拾取晶体（闯关 5+ 关 或 经典无尽模式 35+ 层解锁！）
+    let shieldPickup = null;
+    const allowShield = (levelCfg && levelCfg.shieldChance > 0 && idx >= 3 && Math.random() < levelCfg.shieldChance)
+      || (!levelCfg && idx >= 35 && Math.random() < 0.18);
+    if (allowShield) {
+      const safeSec = sectors.find(s => s.type === 'safe');
+      if (safeSec) {
+        const a = safeSec.start + safeSec.arc * 0.5;
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.28, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.3
+          })
+        );
+        crystal.position.set(Math.cos(a) * BALL_Z, RING_TOP_OFFSET + 0.52, -Math.sin(a) * BALL_Z);
+        group.add(crystal);
+        shieldPickup = { mesh: crystal, angle: a, collected: false };
+      }
+    }
+
+    let spinSpeed = 0;
+    if (levelCfg && levelCfg.spinChance > 0 && idx >= 4 && Math.random() < levelCfg.spinChance) {
+      spinSpeed = (Math.random() < 0.5 ? 1 : -1) * (0.32 + Math.random() * 0.36);
+    } else if (!levelCfg && idx >= 50 && Math.random() < 0.28) {
+      spinSpeed = (Math.random() < 0.5 ? 1 : -1) * (0.28 + Math.random() * 0.32);
+    }
 
     towerGroup.add(group);
     layers.push({
-      index: idx,
-      y,
-      group,
-      sectors,
-      meshes,
-      edgeLines,
-      passed: false,
-      broken: false,
-      spinSpeed
+      index: idx, y, group, sectors, meshes, edgeLines,
+      passed: false, broken: false, isFinish: false,
+      spinSpeed, shieldPickup
+    });
+  }
+
+  function spawnFinishLayer(idx) {
+    const y = -idx * LAYER_GAP;
+    const group = new THREE.Group();
+    group.position.y = y;
+
+    // 完整的发光金色终点圆盘
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(RING_OUTER_R + 0.18, RING_OUTER_R + 0.18, RING_H + 0.12, 48), finishMat);
+    cyl.position.y = RING_H / 2;
+    cyl.receiveShadow = true;
+    group.add(cyl);
+
+    // 终点发光光环
+    const ringGeo = new THREE.TorusGeometry(RING_OUTER_R + 0.24, 0.06, 12, 48);
+    const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    ringMesh.rotation.x = Math.PI / 2;
+    ringMesh.position.y = RING_TOP_OFFSET + 0.06;
+    group.add(ringMesh);
+
+    towerGroup.add(group);
+    layers.push({
+      index: idx, y, group, sectors: [], meshes: [cyl], edgeLines: [],
+      passed: false, broken: false, isFinish: true,
+      spinSpeed: 0, shieldPickup: null
     });
   }
 
   /* =========================================================
-     8. 颜料、粒子与碎盘爆炸
+     7. 颜料、粒子与碎盘爆炸
      ========================================================= */
   function getActiveSkin() {
     return SKINS.find(s => s.id === save.skinId) || SKINS[0];
@@ -1369,13 +2531,7 @@
     const lz = BALL_Z * Math.cos(localRot);
 
     const splashGroup = new THREE.Group();
-    const splashMat = new THREE.MeshBasicMaterial({
-      color: skin.splash,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false
-    });
-
+    const splashMat = new THREE.MeshBasicMaterial({ color: skin.splash, transparent: true, opacity: 0.92, depthWrite: false });
     const mainDot = new THREE.Mesh(new THREE.CircleGeometry(0.38, 20), splashMat);
     mainDot.rotation.x = -Math.PI / 2;
     mainDot.position.set(lx, RING_TOP_OFFSET + 0.012, lz);
@@ -1384,19 +2540,15 @@
     for (let k = 0; k < 5; k++) {
       const a = Math.random() * Math.PI * 2;
       const dist = 0.26 + Math.random() * 0.26;
-      const r = 0.05 + Math.random() * 0.08;
-      const drop = new THREE.Mesh(new THREE.CircleGeometry(r, 10), splashMat);
+      const drop = new THREE.Mesh(new THREE.CircleGeometry(0.05 + Math.random() * 0.08, 10), splashMat);
       drop.rotation.x = -Math.PI / 2;
       drop.position.set(lx + Math.cos(a) * dist, RING_TOP_OFFSET + 0.014, lz + Math.sin(a) * dist);
       splashGroup.add(drop);
     }
-
     layer.group.add(splashGroup);
     if (!layer.splashes) layer.splashes = [];
     layer.splashes.push(splashGroup);
-    if (layer.splashes.length > 6) {
-      layer.group.remove(layer.splashes.shift());
-    }
+    if (layer.splashes.length > 6) layer.group.remove(layer.splashes.shift());
   }
 
   function spawnParticles(x, y, z, color, count, speed = 5.5) {
@@ -1409,18 +2561,14 @@
       const spd = speed * (0.4 + Math.random() * 0.9);
       scene.add(m);
       particles.push({
-        mesh: m,
-        vx: Math.cos(a) * spd,
-        vy: 2.2 + Math.random() * speed * 0.9,
-        vz: Math.sin(a) * spd,
-        life: 0.55 + Math.random() * 0.35,
-        maxLife: 0.8
+        mesh: m, vx: Math.cos(a) * spd, vy: 2.2 + Math.random() * speed * 0.9, vz: Math.sin(a) * spd,
+        life: 0.55 + Math.random() * 0.35
       });
     }
   }
 
   function shatterLayer(layer, isFurySmash) {
-    if (layer.broken) return;
+    if (layer.broken || layer.isFinish) return;
     layer.broken = true;
     const totalRot = towerGroup.rotation.y + layer.group.rotation.y;
 
@@ -1429,27 +2577,22 @@
       const worldQuat = new THREE.Quaternion();
       mesh.getWorldPosition(worldPos);
       mesh.getWorldQuaternion(worldQuat);
-
       layer.group.remove(mesh);
       mesh.position.copy(worldPos);
       mesh.quaternion.copy(worldQuat);
       scene.add(mesh);
 
       const mid = mesh.userData.midAngle || 0;
-      const lx = Math.cos(mid);
-      const lz = -Math.sin(mid);
+      const lx = Math.cos(mid), lz = -Math.sin(mid);
       const wx = lx * Math.cos(totalRot) + lz * Math.sin(totalRot);
       const wz = -lx * Math.sin(totalRot) + lz * Math.cos(totalRot);
-
       const power = isFurySmash ? 9.5 : 5.2;
       brokenPieces.push({
         mesh,
         vx: wx * power + (Math.random() - 0.5) * 1.5,
         vy: (isFurySmash ? 3.2 : 1.0) + Math.random() * 2.2,
         vz: wz * power + (Math.random() - 0.5) * 1.5,
-        rx: (Math.random() - 0.5) * 5,
-        ry: (Math.random() - 0.5) * 5,
-        rz: (Math.random() - 0.5) * 5,
+        rx: (Math.random() - 0.5) * 5, ry: (Math.random() - 0.5) * 5, rz: (Math.random() - 0.5) * 5,
         life: 0.72
       });
     });
@@ -1457,23 +2600,39 @@
     towerGroup.remove(layer.group);
     if (isFurySmash) {
       const skin = getActiveSkin();
-      spawnParticles(0, layer.y + RING_TOP_OFFSET, BALL_Z, skin.splash, 18, 7.5);
+      spawnParticles(0, layer.y + RING_TOP_OFFSET, BALL_Z, feverTimeLeft > 0 ? 0xfacc15 : skin.splash, 18, 7.5);
       shakeTime = 0.22;
       shakeStrength = 0.24;
     }
   }
 
   /* =========================================================
-     9. 核心状态机：menu（首页待机）→ playing（游玩中）→ gameover
+     8. 核心状态管理（双模式：classic / stage）
      ========================================================= */
-  let state = 'menu';
+  let state = 'menu'; // menu | playing | gameover | win
+  let gameMode = 'classic'; // classic | stage
+  let pendingMode = 'stage';
+  let currentLevelCfg = STAGE_LEVELS[0];
+
   let score = 0;
   let currentFloor = 1;
+  let passedCount = 0;
   let combo = 0;
   let maxComboRun = 0;
   let isNewBestRun = false;
   let reviveUsed = false;
   let fatalLayer = null;
+
+  // 进阶闯关 & 无尽模式进化专属状态
+  let stageElapsed = 0;      // 秒
+  let feverCharge = 0;       // 0 ~ 100
+  let feverTimeLeft = 0;     // >0 表示狂暴无敌生效中
+  let feverMaxDur = 1.2;     // 本次狂暴总时长（用于进度条）
+  let feverCooldownLeft = 0; // 狂暴结束后的 3 秒冷却
+  let feverGraceLeft = 0;    // 狂暴刚结束的防冤死落地保护
+  let feverCountRun = 0;     // 本局已触发狂暴次数
+  let hasShield = false;
+  let classicTier = 0;       // 无尽模式当前进化阶段：0(1-19层) | 1(20+狂暴槽) | 2(35+护盾) | 3(50+全机关)
 
   let ballY = RING_TOP_OFFSET + BALL_R + 1.1;
   let ballVy = 0;
@@ -1481,50 +2640,38 @@
   let camY = 4.6;
   let shakeTime = 0;
   let shakeStrength = 0;
-
   let towerRot = 0;
   let towerRotTarget = 0;
+  let menuResetTimer = null;
 
-  // DOM
+  // DOM 引用
   const scorePanel = document.getElementById('score-panel');
   const scoreEl = document.getElementById('score-value');
   const bestEl = document.getElementById('best-value');
-  const floorPill = document.getElementById('floor-pill');
-  const floorEl = document.getElementById('floor-value');
+  const centerPill = document.getElementById('center-pill');
+  const stageBars = document.getElementById('stage-bars');
+  const stageNameLabel = document.getElementById('stage-name-label');
+  const progressFill = document.getElementById('progress-fill');
+  const progressNum = document.getElementById('progress-num');
+  const feverLabel = document.getElementById('fever-label');
+  const feverFill = document.getElementById('fever-fill');
+  const feverNum = document.getElementById('fever-num');
+  const shieldIndicator = document.getElementById('shield-indicator');
   const floatLayer = document.getElementById('float-layer');
   const comboBanner = document.getElementById('combo-banner');
   const startOverlay = document.getElementById('start-overlay');
+  const hudBottom = document.getElementById('hud-bottom');
   const themeGuideOverlay = document.getElementById('theme-guide-overlay');
+  const modeSelectOverlay = document.getElementById('mode-select-overlay');
+  const levelModal = document.getElementById('level-modal');
   const playHint = document.getElementById('play-hint');
   const gameoverModal = document.getElementById('gameover-modal');
+  const winModal = document.getElementById('win-modal');
   const skinModal = document.getElementById('skin-modal');
-  const overScoreEl = document.getElementById('over-score');
-  const overFloorEl = document.getElementById('over-floor');
-  const overBestEl = document.getElementById('over-best');
-  const overComboEl = document.getElementById('over-combo');
-  const overRankEl = document.getElementById('over-rank');
+  const profileModal = document.getElementById('profile-modal');
+  let profileSkinFilter = 'unlocked';
   const btnRevive = document.getElementById('btn-revive');
   const toastEl = document.getElementById('toast');
-
-  function spawnScoreFloat(text, style = '') {
-    const el = document.createElement('div');
-    el.className = 'score-float' + (style ? ' ' + style : '');
-    el.textContent = text;
-    // 轻微水平随机偏移，连穿时不完全重叠
-    el.style.left = (50 + (Math.random() - 0.5) * 14) + '%';
-    floatLayer.appendChild(el);
-    setTimeout(() => el.remove(), 880);
-  }
-
-  function updateFloorUI(bump = false) {
-    floorEl.textContent = currentFloor;
-    if (bump) {
-      floorPill.classList.remove('bump');
-      void floorPill.offsetWidth;
-      floorPill.classList.add('bump');
-      setTimeout(() => floorPill.classList.remove('bump'), 140);
-    }
-  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -1534,9 +2681,30 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
   }
 
+  function spawnScoreFloat(text, style = '') {
+    const el = document.createElement('div');
+    el.className = 'score-float' + (style ? ' ' + style : '');
+    el.textContent = text;
+    el.style.left = (50 + (Math.random() - 0.5) * 14) + '%';
+    floatLayer.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  function updateHomeBadges() {
+    const cleared = Object.keys(save.levelBestTimes).length;
+    document.getElementById('home-stage-badge').textContent = `${cleared}/${STAGE_LEVELS.length} 关`;
+    document.getElementById('home-classic-badge').textContent = `最高 ${save.bestScore} 分`;
+  }
+
   function updateScoreUI(bump = false) {
     scoreEl.textContent = score;
-    bestEl.textContent = 'BEST ' + save.bestScore;
+    if (gameMode === 'stage') {
+      const bt = save.levelBestTimes[String(currentLevelCfg.id)];
+      bestEl.textContent = bt ? `最快 ${bt.toFixed(2)}s` : `${currentLevelCfg.name}`;
+    } else {
+      const nextHint = classicTier === 0 ? '20层解锁🔥狂暴' : (classicTier === 1 ? '35层解锁🛡️护盾' : (classicTier === 2 ? '50层解锁🌀深渊' : '深渊×3积分'));
+      bestEl.textContent = `BEST ${save.bestScore} · ${nextHint}`;
+    }
     if (bump) {
       scoreEl.classList.remove('bump');
       void scoreEl.offsetWidth;
@@ -1545,8 +2713,110 @@
     }
   }
 
+  function updateCenterPill(bump = false) {
+    if (gameMode === 'stage') {
+      centerPill.innerHTML = `⏱ <b>${stageElapsed.toFixed(2)}s</b>`;
+    } else {
+      centerPill.innerHTML = `第 <b>${currentFloor}</b> 层`;
+      if (bump) {
+        centerPill.classList.remove('bump');
+        void centerPill.offsetWidth;
+        centerPill.classList.add('bump');
+        setTimeout(() => centerPill.classList.remove('bump'), 140);
+      }
+    }
+  }
+
+  function isFeverEnabled() {
+    return gameMode === 'stage' || (gameMode === 'classic' && classicTier >= 1);
+  }
+
+  function checkClassicMilestone() {
+    if (gameMode !== 'classic') return;
+    if (classicTier < 1 && currentFloor >= 20) {
+      classicTier = 1;
+      sfx.feverStart();
+      spawnScoreFloat('🔥 20层觉醒！解锁狂暴槽!', 'smash');
+      showToast('🔥 突破 20 层：已解锁【狂暴蓄力槽】!');
+      updateStageBarsUI();
+      updateScoreUI(false);
+    } else if (classicTier < 2 && currentFloor >= 35) {
+      classicTier = 2;
+      hasShield = true; // 达成里程碑直接送一面护盾体验！
+      sfx.shieldGet();
+      spawnScoreFloat('🛡️ 35层突破！解锁护盾 ×2分!', 'item');
+      showToast('🛡️ 突破 35 层：解锁【能量护盾】+ 赠送护盾 + 双倍积分!');
+      updateStageBarsUI();
+      updateScoreUI(false);
+    } else if (classicTier < 3 && currentFloor >= 50) {
+      classicTier = 3;
+      sfx.win();
+      spawnScoreFloat('👑 50层极速深渊！全机关 ×3分!', 'smash');
+      showToast('👑 突破 50 层：解锁【弹簧垫+自转层】+ 三倍积分!');
+      updateStageBarsUI();
+      updateScoreUI(false);
+    } else if (currentFloor >= 75 && currentFloor % 25 === 0) {
+      hasShield = true;
+      sfx.shieldGet();
+      spawnScoreFloat(`🏆 突破 ${currentFloor} 层! 护盾补给!`, 'item');
+      updateStageBarsUI();
+    }
+  }
+
+  function updateStageBarsUI() {
+    const showFever = isFeverEnabled();
+    if (!showFever && gameMode !== 'stage') {
+      stageBars.classList.remove('show');
+      shieldIndicator.classList.remove('show');
+      feverVignette.classList.remove('active');
+      return;
+    }
+    stageBars.classList.add('show');
+    const progRow = progressFill.closest('.bar-row');
+    if (gameMode === 'stage') {
+      progRow.style.display = 'flex';
+      stageNameLabel.textContent = currentLevelCfg.name;
+      const pct = Math.min(100, Math.round((passedCount / currentLevelCfg.layers) * 100));
+      progressFill.style.width = pct + '%';
+      progressNum.textContent = `${Math.min(passedCount, currentLevelCfg.layers)}/${currentLevelCfg.layers}`;
+    } else {
+      // 经典无尽模式解锁狂暴槽后，仅展示狂暴槽（简洁不挡视野）
+      progRow.style.display = 'none';
+    }
+
+    if (feverTimeLeft > 0) {
+      const fp = Math.max(0, (feverTimeLeft / feverMaxDur) * 100);
+      feverFill.style.width = fp + '%';
+      feverFill.classList.add('active');
+      feverFill.classList.remove('cooldown');
+      feverLabel.textContent = '⚡ 狂暴中';
+      feverNum.textContent = feverTimeLeft.toFixed(1) + 's';
+      feverVignette.classList.add('active');
+    } else if (feverCooldownLeft > 0) {
+      const cp = Math.max(0, (feverCooldownLeft / FEVER_COOLDOWN) * 100);
+      feverFill.style.width = cp + '%';
+      feverFill.classList.remove('active');
+      feverFill.classList.add('cooldown');
+      feverLabel.textContent = '❄️ 冷却中';
+      feverNum.textContent = feverCooldownLeft.toFixed(1) + 's';
+      feverVignette.classList.remove('active');
+    } else {
+      feverFill.style.width = Math.min(100, Math.round(feverCharge)) + '%';
+      feverFill.classList.remove('active', 'cooldown');
+      feverLabel.textContent = '🔥 狂暴槽';
+      feverNum.textContent = Math.round(feverCharge) + '%';
+      feverVignette.classList.remove('active');
+    }
+
+    shieldIndicator.classList.toggle('show', hasShield);
+    shieldAuraMesh.visible = hasShield;
+  }
+
   function updateComboUI() {
-    if (combo >= 2) {
+    if (feverTimeLeft > 0) {
+      comboBanner.textContent = `⚡ FEVER 无敌狂暴 ${feverTimeLeft.toFixed(1)}s!`;
+      comboBanner.classList.add('show', 'fury');
+    } else if (combo >= 2) {
       const isFury = combo >= COMBO_FURY_THRESHOLD;
       comboBanner.textContent = isFury ? `狂暴碎盘 x${combo} 🔥` : `连穿 x${combo} ⚡`;
       comboBanner.classList.add('show');
@@ -1554,6 +2824,24 @@
     } else {
       comboBanner.classList.remove('show', 'fury');
     }
+  }
+
+  function addFeverEnergy(isCombo) {
+    if (!isFeverEnabled() || feverTimeLeft > 0 || feverCooldownLeft > 0) return;
+    // 第 1 次约需过 6 层攒满，第 2 次及以后约需 9~10 层攒满
+    const step = feverCountRun === 0 ? (isCombo ? 19 : 16) : (isCombo ? 12 : 10);
+    feverCharge = Math.min(100, feverCharge + step);
+    if (feverCharge >= 100) {
+      feverCharge = 0;
+      feverCountRun += 1;
+      feverMaxDur = feverCountRun === 1 ? FEVER_FIRST_DURATION : FEVER_NEXT_DURATION;
+      feverTimeLeft = feverMaxDur;
+      sfx.feverStart();
+      spawnScoreFloat(`⚡ 狂暴爆发 ${feverMaxDur.toFixed(1)}s!`, 'smash');
+      applySkinVisuals();
+      updateComboUI();
+    }
+    updateStageBarsUI();
   }
 
   function checkAutoSkinUnlock() {
@@ -1585,6 +2873,10 @@
       if (end > start && ballAngle >= start && ballAngle <= end) return 'hazard';
     }
     for (const sec of layer.sectors) {
+      if (sec.type !== 'spring') continue;
+      if (ballAngle >= sec.start && ballAngle <= sec.start + sec.arc) return 'spring';
+    }
+    for (const sec of layer.sectors) {
       if (sec.type !== 'safe') continue;
       const start = sec.start + SAFE_SHRINK;
       const end = sec.start + sec.arc - SAFE_SHRINK;
@@ -1598,6 +2890,23 @@
     return 'gap';
   }
 
+  function checkShieldPickup(layer) {
+    if (!layer.shieldPickup || layer.shieldPickup.collected) return;
+    const theta = towerGroup.rotation.y + layer.group.rotation.y;
+    const ballAngle = normAngle(Math.atan2(-Math.cos(theta), -Math.sin(theta)));
+    let diff = Math.abs(ballAngle - layer.shieldPickup.angle);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    if (diff < 0.42) {
+      layer.shieldPickup.collected = true;
+      layer.group.remove(layer.shieldPickup.mesh);
+      hasShield = true;
+      sfx.shieldGet();
+      spawnParticles(0, ballY, BALL_Z, 0x22d3ee, 16, 6.0);
+      spawnScoreFloat('🛡️ 获得能量护盾!', 'item');
+      updateStageBarsUI();
+    }
+  }
+
   function clearAllLayers() {
     layers.forEach(l => towerGroup.remove(l.group));
     layers = [];
@@ -1607,28 +2916,45 @@
     particles.length = 0;
   }
 
-  function setupTowerAndBall() {
+  function setupWorld(levelCfg = null) {
     clearAllLayers();
     nextLayerIndex = 0;
     lastGapCenter = 0;
-    for (let i = 0; i < 18; i++) {
-      spawnLayer(nextLayerIndex++);
+
+    if (levelCfg) {
+      for (let i = 0; i < levelCfg.layers; i++) spawnLayer(nextLayerIndex++, levelCfg);
+      spawnFinishLayer(nextLayerIndex++);
+    } else {
+      for (let i = 0; i < 18; i++) spawnLayer(nextLayerIndex++, null);
     }
+
     score = 0;
     currentFloor = 1;
+    passedCount = 0;
     combo = 0;
     maxComboRun = 0;
     isNewBestRun = false;
     reviveUsed = false;
     fatalLayer = null;
+    stageElapsed = 0;
+    feverCharge = 0;
+    feverTimeLeft = 0;
+    feverMaxDur = FEVER_FIRST_DURATION;
+    feverCooldownLeft = 0;
+    feverGraceLeft = 0;
+    feverCountRun = 0;
+    hasShield = false;
+    classicTier = 0;
 
     towerRot = 0;
     towerRotTarget = 0;
     towerGroup.rotation.y = 0;
-
     ballY = RING_TOP_OFFSET + BALL_R + 1.1;
     ballVy = 0;
-    ballMesh.visible = true;
+    ballRoot.visible = true;
+    ballMesh.rotation.set(0, 0, 0);
+    ballRoot.rotation.set(0, 0, 0);
+    shieldAuraMesh.visible = false;
     squashTimer = 0;
     camY = 4.6;
     trailHistory.length = 0;
@@ -1636,27 +2962,50 @@
 
     applySkinVisuals();
     updateScoreUI(false);
-    updateFloorUI(false);
+    updateCenterPill(false);
+    updateStageBarsUI();
     updateComboUI();
   }
 
   function goToMenu() {
+    if (menuResetTimer) { clearTimeout(menuResetTimer); menuResetTimer = null; }
     state = 'menu';
-    setupTowerAndBall();
+    gameMode = 'classic';
+    setupWorld(null);
+    updateHomeBadges();
     scorePanel.classList.add('dimmed');
-    floorPill.classList.add('dimmed');
+    centerPill.classList.add('dimmed');
+    hudBottom.classList.add('hidden');
+    stageBars.classList.remove('show');
+    shieldIndicator.classList.remove('show');
+    feverVignette.classList.remove('active');
     startOverlay.classList.remove('hidden');
     themeGuideOverlay.classList.remove('open');
+    modeSelectOverlay.classList.remove('open');
+    levelModal.classList.remove('open');
     playHint.classList.remove('show');
     gameoverModal.classList.remove('open');
+    winModal.classList.remove('open');
   }
 
-  function openThemeGuide() {
+  function openThemeStep() {
     sfx.unlock();
     sfx.ui();
     startOverlay.classList.add('hidden');
+    modeSelectOverlay.classList.remove('open');
+    levelModal.classList.remove('open');
     syncGuideCards();
     themeGuideOverlay.classList.add('open');
+  }
+
+  function openModeStep() {
+    sfx.unlock();
+    sfx.ui();
+    updateHomeBadges();
+    startOverlay.classList.add('hidden');
+    themeGuideOverlay.classList.remove('open');
+    levelModal.classList.remove('open');
+    modeSelectOverlay.classList.add('open');
   }
 
   function syncGuideCards() {
@@ -1666,42 +3015,81 @@
     });
   }
 
-  let menuResetTimer = null;
-
-  function triggerMenuCrash() {
-    // 首页预览踩到红块：真实碎裂爆炸，停顿 0.75 秒后自动从第 1 层重新演示
-    if (menuResetTimer) return;
-    ballMesh.visible = false;
-    trailMeshes.forEach(m => m.visible = false);
-    if (sfx.ctx && sfx.ctx.state === 'running') sfx.die();
-    shakeTime = 0.22;
-    shakeStrength = 0.2;
-    const skin = getActiveSkin();
-    spawnParticles(0, ballY, BALL_Z, skin.splash, 22, 6.8);
-
-    menuResetTimer = setTimeout(() => {
-      menuResetTimer = null;
-      if (state === 'menu') {
-        setupTowerAndBall();
-      }
-    }, 750);
-  }
-
-  function startGame() {
-    if (menuResetTimer) {
-      clearTimeout(menuResetTimer);
-      menuResetTimer = null;
-    }
-    sfx.unlock();
-    sfx.ui();
-    setupTowerAndBall();
+  function startClassicRun() {
+    if (menuResetTimer) { clearTimeout(menuResetTimer); menuResetTimer = null; }
+    sfx.unlock(); sfx.ui();
+    gameMode = 'classic';
+    setupWorld(null);
     state = 'playing';
     scorePanel.classList.remove('dimmed');
-    floorPill.classList.remove('dimmed');
+    centerPill.classList.remove('dimmed');
+    hudBottom.classList.remove('hidden');
     startOverlay.classList.add('hidden');
     themeGuideOverlay.classList.remove('open');
+    modeSelectOverlay.classList.remove('open');
+    levelModal.classList.remove('open');
     gameoverModal.classList.remove('open');
+    winModal.classList.remove('open');
     playHint.classList.add('show');
+  }
+
+  function startStageLevel(levelId) {
+    if (menuResetTimer) { clearTimeout(menuResetTimer); menuResetTimer = null; }
+    sfx.unlock(); sfx.ui();
+    const cfg = STAGE_LEVELS.find(l => l.id === levelId) || STAGE_LEVELS[0];
+    gameMode = 'stage';
+    currentLevelCfg = cfg;
+    setupWorld(cfg);
+    state = 'playing';
+    scorePanel.classList.remove('dimmed');
+    centerPill.classList.remove('dimmed');
+    hudBottom.classList.remove('hidden');
+    startOverlay.classList.add('hidden');
+    themeGuideOverlay.classList.remove('open');
+    modeSelectOverlay.classList.remove('open');
+    levelModal.classList.remove('open');
+    gameoverModal.classList.remove('open');
+    winModal.classList.remove('open');
+    playHint.classList.add('show');
+    showToast(`${cfg.name}：${cfg.desc}`);
+  }
+
+  function openLevelSelect() {
+    sfx.ui();
+    themeGuideOverlay.classList.remove('open');
+    modeSelectOverlay.classList.remove('open');
+    gameoverModal.classList.remove('open');
+    winModal.classList.remove('open');
+    renderLevelGrid();
+    levelModal.classList.add('open');
+  }
+
+  function renderLevelGrid() {
+    const grid = document.getElementById('level-grid');
+    const toggleBtn = document.getElementById('btn-unlock-all');
+    toggleBtn.textContent = save.unlockAllDemo ? '✅ 已解锁全关' : '🔓 全关体验';
+    grid.innerHTML = '';
+
+    STAGE_LEVELS.forEach(lv => {
+      const unlocked = save.unlockAllDemo || lv.id <= save.unlockedLevel;
+      const bestTime = save.levelBestTimes[String(lv.id)];
+      const card = document.createElement('div');
+      card.className = 'level-card' + (unlocked ? '' : ' locked') + (bestTime ? ' cleared' : '');
+      card.innerHTML = `
+        <div class="level-top">
+          <span class="level-num">${unlocked ? '' : '🔒 '}${lv.name}</span>
+          <span class="level-tag ${lv.mech ? 'mech' : ''}">${lv.tag}</span>
+        </div>
+        <div class="level-meta">${lv.layers} 层 · ${lv.desc}</div>
+        <div class="level-time">${bestTime ? `⏱ 最快 ${bestTime.toFixed(2)}s` : (unlocked ? '待挑战' : '通关上一关解锁')}</div>
+      `;
+      if (unlocked) {
+        card.addEventListener('click', () => startStageLevel(lv.id));
+      } else {
+        card.addEventListener('click', () => showToast('先通关上一关，或点右上角「全关体验」直接试玩！'));
+      }
+      grid.appendChild(card);
+    });
   }
 
   function getRankTitle(s) {
@@ -1712,40 +3100,117 @@
     return '🎮 霓虹初探者';
   }
 
+  function triggerMenuCrash() {
+    if (menuResetTimer) return;
+    ballRoot.visible = false;
+    trailMeshes.forEach(m => m.visible = false);
+    if (sfx.ctx && sfx.ctx.state === 'running') sfx.die();
+    shakeTime = 0.22; shakeStrength = 0.2;
+    spawnParticles(0, ballY, BALL_Z, getActiveSkin().splash, 22, 6.8);
+    menuResetTimer = setTimeout(() => {
+      menuResetTimer = null;
+      if (state === 'menu') setupWorld(null);
+    }, 750);
+  }
+
   function triggerGameOver(layer) {
     state = 'gameover';
     fatalLayer = layer;
-    ballMesh.visible = false;
+    ballRoot.visible = false;
     trailMeshes.forEach(m => m.visible = false);
     playHint.classList.remove('show');
+    feverVignette.classList.remove('active');
     sfx.die();
-    shakeTime = 0.28;
-    shakeStrength = 0.28;
+    shakeTime = 0.28; shakeStrength = 0.28;
+    spawnParticles(0, ballY, BALL_Z, getActiveSkin().splash, 26, 7.2);
 
-    const skin = getActiveSkin();
-    spawnParticles(0, ballY, BALL_Z, skin.splash, 26, 7.2);
-
-    if (score > save.bestScore) {
+    if (gameMode === 'classic' && score > save.bestScore) {
       save.bestScore = score;
       isNewBestRun = true;
-      persistSave();
     }
-    overScoreEl.textContent = score;
-    overFloorEl.textContent = `第 ${currentFloor} 层`;
-    overBestEl.textContent = `${save.bestScore} 分`;
-    overComboEl.textContent = `${maxComboRun} 层`;
-    if (isNewBestRun && score > 0) {
-      overRankEl.textContent = '✨ 新纪录 NEW BEST!';
-      overRankEl.classList.add('new-best');
-    } else {
-      overRankEl.textContent = getRankTitle(score);
-      overRankEl.classList.remove('new-best');
-    }
-    btnRevive.style.display = reviveUsed ? 'none' : 'block';
+    if (gameMode === 'classic' && currentFloor > (save.bestFloor || 1)) save.bestFloor = currentFloor;
+    if (maxComboRun > (save.bestCombo || 0)) save.bestCombo = maxComboRun;
+    persistSave();
 
-    setTimeout(() => {
-      gameoverModal.classList.add('open');
-    }, 360);
+    document.getElementById('over-title').textContent = gameMode === 'stage' ? `💥 ${currentLevelCfg.name} 挑战中断` : '🏆 本局最终成绩';
+    document.getElementById('over-main-label').textContent = gameMode === 'stage' ? '本关当前进度' : '本局最终得分';
+    document.getElementById('over-score').textContent = gameMode === 'stage'
+      ? `${Math.round((passedCount / currentLevelCfg.layers) * 100)}%`
+      : score;
+
+    document.getElementById('over-stat1-label').textContent = gameMode === 'stage' ? '已用时间' : '到达层数';
+    document.getElementById('over-stat1-val').textContent = gameMode === 'stage' ? `${stageElapsed.toFixed(2)}s` : `第 ${currentFloor} 层`;
+    document.getElementById('over-combo').textContent = `${maxComboRun} 层`;
+
+    if (gameMode === 'stage') {
+      const bt = save.levelBestTimes[String(currentLevelCfg.id)];
+      document.getElementById('over-stat3-label').textContent = '本关最快';
+      document.getElementById('over-best').textContent = bt ? `${bt.toFixed(2)}s` : '未通关';
+      document.getElementById('over-rank').textContent = `${currentLevelCfg.name} · 差 ${currentLevelCfg.layers - passedCount} 层到终点`;
+      document.getElementById('over-rank').classList.remove('new-best');
+      document.getElementById('btn-over-levels').style.display = 'block';
+    } else {
+      document.getElementById('over-stat3-label').textContent = '历史最高';
+      document.getElementById('over-best').textContent = `${save.bestScore} 分`;
+      const rk = document.getElementById('over-rank');
+      if (isNewBestRun && score > 0) {
+        rk.textContent = '✨ 新纪录 NEW BEST!';
+        rk.classList.add('new-best');
+      } else {
+        rk.textContent = getRankTitle(score);
+        rk.classList.remove('new-best');
+      }
+      document.getElementById('btn-over-levels').style.display = 'none';
+    }
+
+    btnRevive.style.display = reviveUsed ? 'none' : 'block';
+    setTimeout(() => gameoverModal.classList.add('open'), 360);
+  }
+
+  function triggerStageWin() {
+    state = 'win';
+    playHint.classList.remove('show');
+    feverTimeLeft = 0;
+    feverVignette.classList.remove('active');
+    sfx.win();
+    spawnParticles(0, ballY + 0.3, BALL_Z, 0xfacc15, 28, 7.8);
+    spawnParticles(0, ballY + 0.3, BALL_Z, 0x00e5ff, 22, 6.8);
+
+    const key = String(currentLevelCfg.id);
+    const prevBest = save.levelBestTimes[key];
+    const isRecord = !prevBest || stageElapsed < prevBest;
+    if (isRecord) save.levelBestTimes[key] = Number(stageElapsed.toFixed(2));
+    if (currentLevelCfg.id >= save.unlockedLevel && currentLevelCfg.id < STAGE_LEVELS.length) {
+      save.unlockedLevel = currentLevelCfg.id + 1;
+    }
+    persistSave();
+    updateHomeBadges();
+
+    const isFinal = currentLevelCfg.id === STAGE_LEVELS.length;
+    document.getElementById('win-title').textContent = isFinal ? '👑 恭喜！50 关全通传说！' : `🎉 ${currentLevelCfg.name} 通关成功！`;
+    const badge = document.getElementById('win-badge');
+    if (isRecord) {
+      badge.textContent = prevBest ? `✨ 打破纪录！快了 ${(prevBest - stageElapsed).toFixed(2)}s` : '✨ 首次通关纪录已保存!';
+      badge.classList.add('new-best');
+    } else {
+      badge.textContent = `距最快纪录还差 ${(stageElapsed - prevBest).toFixed(2)}s`;
+      badge.classList.remove('new-best');
+    }
+
+    document.getElementById('win-time').textContent = `${stageElapsed.toFixed(2)}s`;
+    document.getElementById('win-best-time').textContent = `${save.levelBestTimes[key].toFixed(2)}s`;
+    document.getElementById('win-score').textContent = `${score} 分`;
+    document.getElementById('win-combo').textContent = `${maxComboRun} 层`;
+
+    const nextBtn = document.getElementById('btn-next-level');
+    if (isFinal) {
+      nextBtn.style.display = 'none';
+    } else {
+      nextBtn.style.display = 'block';
+      nextBtn.textContent = `▶ 挑战下一关（第 ${currentLevelCfg.id + 1} 关）`;
+    }
+
+    setTimeout(() => winModal.classList.add('open'), 380);
   }
 
   function reviveGame() {
@@ -1753,20 +3218,21 @@
     reviveUsed = true;
     sfx.smash();
     gameoverModal.classList.remove('open');
-
     shatterLayer(fatalLayer, true);
     fatalLayer.passed = true;
+    if (gameMode === 'stage') passedCount++;
     combo = 0;
     updateComboUI();
+    updateStageBarsUI();
     ballY = fatalLayer.y + RING_TOP_OFFSET + BALL_R + 1.5;
     ballVy = 4.0;
-    ballMesh.visible = true;
+    ballRoot.visible = true;
     state = 'playing';
-    showToast('⚡ 已清除障碍层，继续冲分！');
+    showToast('⚡ 已清除障碍层，继续冲刺！');
   }
 
   /* =========================================================
-     10. 主题 & 皮肤切换
+     9. 主题 & 皮肤实时切换
      ========================================================= */
   function applyTheme(idx) {
     save.themeIndex = idx % THEMES.length;
@@ -1777,8 +3243,7 @@
     stageWrap.classList.toggle('light-hud', t.lightHud);
     document.getElementById('theme-label').textContent = t.name;
 
-    const dots = document.querySelectorAll('#theme-dots .pill-dot');
-    dots.forEach((d, i) => d.classList.toggle('active', i === save.themeIndex));
+    document.querySelectorAll('#theme-dots .pill-dot').forEach((d, i) => d.classList.toggle('active', i === save.themeIndex));
 
     pillarMat.color.setHex(t.pillarColor);
     pillarMat.roughness = t.pillarRoughness;
@@ -1802,32 +3267,127 @@
     rimLight.intensity = t.rimIntensity;
 
     layers.forEach(l => {
-      l.edgeLines.forEach(line => line.visible = t.edgeGlow);
+      l.meshes.forEach(mesh => {
+        if (mesh.userData && mesh.userData.type === 'safe') {
+          mesh.material = t.multiColor ? macaronMats[l.index % macaronMats.length] : safeMat;
+        }
+      });
+      l.edgeLines.forEach(line => {
+        line.visible = t.edgeGlow || line.material === edgeSpringMat;
+      });
     });
   }
 
+  let currentAddonBuilt = null;
   function applySkinVisuals() {
     const sk = getActiveSkin();
-    const isFury = combo >= COMBO_FURY_THRESHOLD;
-    if (isFury) {
+    if (currentAddonBuilt !== sk.id) {
+      currentAddonBuilt = sk.id;
+      buildSkinAddon(sk.addon);
+      ballMesh.rotation.set(0, 0, 0);
+      ballRoot.rotation.set(0, 0, 0);
+    }
+    const isFury = feverTimeLeft > 0 || combo >= COMBO_FURY_THRESHOLD;
+    if (feverTimeLeft > 0) {
+      ballMat.map = null;
+      ballMat.color.setHex(0xfde047);
+      ballMat.emissive.setHex(0xff5500);
+      ballMat.emissiveIntensity = 1.3;
+      ballMat.needsUpdate = true;
+      ballLight.color.setHex(0xfacc15);
+      ballLight.intensity = 2.8;
+    } else if (isFury) {
+      ballMat.map = null;
       ballMat.color.setHex(0xff9900);
       ballMat.emissive.setHex(0xff2a85);
       ballMat.emissiveIntensity = 1.1;
+      ballMat.needsUpdate = true;
       ballLight.color.setHex(0xff4d6d);
       ballLight.intensity = 2.4;
-      trailMeshes.forEach(m => m.material.color.setHex(0xff5500));
     } else {
+      ballMat.map = getSkinTexture(sk.tex);
       ballMat.color.setHex(sk.color);
       ballMat.emissive.setHex(sk.emissive);
-      ballMat.emissiveIntensity = 0.72;
+      ballMat.emissiveIntensity = sk.emissiveInt !== undefined ? sk.emissiveInt : 0.32;
+      ballMat.needsUpdate = true;
       ballLight.color.setHex(sk.splash);
       ballLight.intensity = 1.65;
-      trailMeshes.forEach(m => m.material.color.setHex(sk.splash));
     }
   }
 
   function updateSkinBadge() {
-    document.getElementById('skin-count').textContent = `${save.unlockedSkins.length}/${SKINS.length}`;
+    const validIds = new Set(SKINS.map(s => s.id));
+    const count = save.unlockedSkins.filter(id => validIds.has(id)).length;
+    const txt = `${count}/${TOTAL_SKIN_CATALOG}`;
+    document.getElementById('skin-count').textContent = txt;
+    const homeCnt = document.getElementById('home-skin-count');
+    if (homeCnt) homeCnt.textContent = txt;
+    const modalCnt = document.getElementById('modal-skin-progress');
+    if (modalCnt) modalCnt.textContent = txt;
+  }
+
+  function renderProfileModal() {
+    const sk = getActiveSkin();
+    document.getElementById('profile-avatar').style.backgroundImage = `url('${getSkinPreviewUrl(sk.tex)}')`;
+    document.getElementById('profile-name').textContent = save.playerName || '霓虹球手';
+    document.getElementById('profile-id').textContent = `ID: ${save.playerId}`;
+
+    const times = Object.values(save.levelBestTimes).filter(v => typeof v === 'number');
+    document.getElementById('prof-stage-cleared').textContent = `${times.length} / ${STAGE_LEVELS.length} 关`;
+    document.getElementById('prof-stage-fastest').textContent = times.length ? `${Math.min(...times).toFixed(2)}s` : '暂无记录';
+
+    document.getElementById('prof-classic-score').textContent = `${save.bestScore} 分`;
+    document.getElementById('prof-classic-floor').textContent = `第 ${save.bestFloor || 1} 层`;
+    document.getElementById('prof-classic-combo').textContent = `${save.bestCombo || 0} 层`;
+
+    const unlockedList = SKINS.filter(s => save.unlockedSkins.includes(s.id));
+    const lockedList = SKINS.filter(s => !save.unlockedSkins.includes(s.id));
+    document.getElementById('prof-skin-total').textContent = `${unlockedList.length}/${TOTAL_SKIN_CATALOG}`;
+
+    const tabU = document.getElementById('tab-skin-unlocked');
+    const tabL = document.getElementById('tab-skin-locked');
+    tabU.textContent = `已解锁 (${unlockedList.length})`;
+    tabL.textContent = `未解锁 (${lockedList.length})`;
+    tabU.classList.toggle('active', profileSkinFilter === 'unlocked');
+    tabL.classList.toggle('active', profileSkinFilter === 'locked');
+
+    const grid = document.getElementById('profile-skin-grid');
+    grid.innerHTML = '';
+    const list = profileSkinFilter === 'unlocked' ? unlockedList : lockedList;
+    if (list.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:18px 0;font-size:12px;color:#94a3b8;">当前版本已开放的 19 款皮肤已全部收集完毕！</div>';
+      return;
+    }
+    list.forEach(itemSk => {
+      const unlocked = save.unlockedSkins.includes(itemSk.id);
+      const el = document.createElement('div');
+      el.className = 'skin-item' + (save.skinId === itemSk.id ? ' selected' : '');
+      el.innerHTML = `
+        <span class="skin-tier ${itemSk.tier || 'N'}">${itemSk.tier || 'N'}</span>
+        <div class="skin-orb" style="background-image:url('${getSkinPreviewUrl(itemSk.tex)}'); background-size:cover; background-position:center; opacity:${unlocked ? 1 : 0.45}; box-shadow:0 0 10px ${itemSk.baseHex}66, inset -3px -4px 6px rgba(0,0,0,0.38);"></div>
+        <div class="skin-name">${itemSk.name}</div>
+        ${unlocked ? '' : '<div class="skin-lock">🔒</div>'}
+      `;
+      el.addEventListener('click', () => {
+        sfx.ui();
+        if (unlocked) {
+          save.skinId = itemSk.id;
+          persistSave();
+          applySkinVisuals();
+          renderProfileModal();
+          showToast(`已装备「${itemSk.name}」`);
+        } else {
+          save.unlockedSkins.push(itemSk.id);
+          save.skinId = itemSk.id;
+          persistSave();
+          applySkinVisuals();
+          updateSkinBadge();
+          renderProfileModal();
+          showToast(`⚡ 已解锁并装备「${itemSk.name}」`);
+        }
+      });
+      grid.appendChild(el);
+    });
   }
 
   function renderSkinGrid() {
@@ -1836,29 +3396,24 @@
     grid.innerHTML = '';
     SKINS.forEach(sk => {
       const unlocked = save.unlockedSkins.includes(sk.id);
+      const previewUrl = getSkinPreviewUrl(sk.tex);
       const item = document.createElement('div');
       item.className = 'skin-item' + (save.skinId === sk.id ? ' selected' : '');
       item.innerHTML = `
-        <div class="skin-orb" style="background:${sk.css}; box-shadow:0 0 12px ${sk.css}88, inset -4px -5px 8px rgba(0,0,0,0.35), inset 4px 4px 8px rgba(255,255,255,0.45);"></div>
+        <span class="skin-tier ${sk.tier || 'N'}">${sk.tier || 'N'}</span>
+        <div class="skin-orb" style="background-image:url('${previewUrl}'); background-size:cover; background-position:center; box-shadow:0 0 12px ${sk.baseHex}77, inset -4px -5px 8px rgba(0,0,0,0.38), inset 3px 3px 6px rgba(255,255,255,0.42);"></div>
         <div class="skin-name">${sk.name}</div>
         ${unlocked ? '' : '<div class="skin-lock">🔒</div>'}
       `;
       item.addEventListener('click', () => {
         sfx.ui();
         if (unlocked) {
-          save.skinId = sk.id;
-          persistSave();
-          applySkinVisuals();
-          renderSkinGrid();
+          save.skinId = sk.id; persistSave(); applySkinVisuals(); renderSkinGrid();
           tip.textContent = `已装备「${sk.name}」`;
         } else {
-          save.unlockedSkins.push(sk.id);
-          save.skinId = sk.id;
-          persistSave();
-          applySkinVisuals();
-          updateSkinBadge();
-          renderSkinGrid();
-          tip.textContent = `⚡ 已通过模拟激励免费解锁「${sk.name}」（或单局达 ${sk.unlockScore} 分解锁）`;
+          save.unlockedSkins.push(sk.id); save.skinId = sk.id;
+          persistSave(); applySkinVisuals(); updateSkinBadge(); renderSkinGrid();
+          tip.textContent = `⚡ 已免费解锁「${sk.name}」（或单局达 ${sk.unlockScore} 分解锁）`;
           showToast(`已解锁并装备「${sk.name}」`);
         }
       });
@@ -1867,7 +3422,7 @@
   }
 
   /* =========================================================
-     11. 输入交互（全平台双保险：Mouse + Touch + Keyboard）
+     10. 输入交互 & 按钮绑定
      ========================================================= */
   let isDragging = false;
   let lastX = 0;
@@ -1886,127 +3441,162 @@
     lastX = clientX;
     towerRotTarget += dx * 0.013;
   }
-  function onDragEnd() {
-    isDragging = false;
-  }
+  function onDragEnd() { isDragging = false; }
 
-  // 鼠标事件（桌面浏览器 100% 兼容）
-  canvasHost.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
-    onDragStart(e.clientX);
-  });
-  window.addEventListener('mousemove', (e) => {
-    onDragMove(e.clientX);
-  });
+  canvasHost.addEventListener('mousedown', (e) => { if (e.button === 0) onDragStart(e.clientX); });
+  window.addEventListener('mousemove', (e) => onDragMove(e.clientX));
   window.addEventListener('mouseup', onDragEnd);
 
-  // 触摸事件（手机微信/浏览器 100% 兼容）
-  canvasHost.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 0) onDragStart(e.touches[0].clientX);
-  }, { passive: true });
+  canvasHost.addEventListener('touchstart', (e) => { if (e.touches.length > 0) onDragStart(e.touches[0].clientX); }, { passive: true });
   window.addEventListener('touchmove', (e) => {
-    if (isDragging && e.touches.length > 0) {
-      e.preventDefault();
-      onDragMove(e.touches[0].clientX);
-    }
+    if (isDragging && e.touches.length > 0) { e.preventDefault(); onDragMove(e.touches[0].clientX); }
   }, { passive: false });
   window.addEventListener('touchend', onDragEnd);
   window.addEventListener('touchcancel', onDragEnd);
 
-  // 键盘事件
   window.addEventListener('keydown', (e) => {
-    if (state === 'menu' && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      startGame();
-      return;
-    }
     if (state !== 'playing') return;
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-      keys.left = true;
-      playHint.classList.remove('show');
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; playHint.classList.remove('show'); }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; playHint.classList.remove('show'); }
+    if (e.key === 'r' || e.key === 'R') {
+      if (gameMode === 'stage') startStageLevel(currentLevelCfg.id);
+      else startClassicRun();
     }
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-      keys.right = true;
-      playHint.classList.remove('show');
-    }
-    if (e.key === 'r' || e.key === 'R') startGame();
   });
   window.addEventListener('keyup', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   });
 
-  // 首页或任意首次触屏立即尝试解锁音频（兼容微信/iOS 必须交互后发声的限制）
   ['pointerdown', 'touchstart', 'mousedown'].forEach(evt => {
     window.addEventListener(evt, () => sfx.unlock(), { once: true, passive: true });
   });
 
-  // 按钮事件绑定
-  document.getElementById('btn-start-game').addEventListener('click', openThemeGuide);
-  document.getElementById('btn-confirm-theme').addEventListener('click', startGame);
+  // 首页 → Step 1 选视觉风格 → Step 2 选玩法模式 → Step 3 选关/开玩（每步均可返回上一步）
+  const btnModeStage = document.getElementById('btn-mode-stage');
+  const btnModeClassic = document.getElementById('btn-mode-classic');
+  const btnStartGame = document.getElementById('btn-start-game');
+
+  function selectHomeMode(mode) {
+    pendingMode = mode;
+    btnModeStage.classList.toggle('active', mode === 'stage');
+    btnModeClassic.classList.toggle('active', mode === 'classic');
+    btnStartGame.classList.toggle('classic-style', mode === 'classic');
+    btnStartGame.textContent = mode === 'stage' ? '▶ 开始闯关' : '▶ 开始游戏';
+  }
+
+  document.getElementById('btn-home-start').addEventListener('click', openThemeStep);
+  document.getElementById('btn-home-skin').addEventListener('click', () => {
+    sfx.unlock(); sfx.ui(); renderSkinGrid(); skinModal.classList.add('open');
+  });
+  document.getElementById('btn-home-profile').addEventListener('click', () => {
+    sfx.unlock(); sfx.ui(); renderProfileModal(); profileModal.classList.add('open');
+  });
+  document.getElementById('btn-close-profile').addEventListener('click', () => {
+    sfx.ui(); profileModal.classList.remove('open');
+  });
+  document.getElementById('btn-edit-name').addEventListener('click', () => {
+    sfx.ui();
+    const next = window.prompt('请输入你的玩家昵称（最多 10 个字）：', save.playerName || '霓虹球手');
+    if (next && next.trim()) {
+      save.playerName = next.trim().slice(0, 10);
+      persistSave();
+      renderProfileModal();
+      showToast(`昵称已更新为「${save.playerName}」`);
+    }
+  });
+  document.getElementById('tab-skin-unlocked').addEventListener('click', () => {
+    sfx.ui(); profileSkinFilter = 'unlocked'; renderProfileModal();
+  });
+  document.getElementById('tab-skin-locked').addEventListener('click', () => {
+    sfx.ui(); profileSkinFilter = 'locked'; renderProfileModal();
+  });
+
+  // Step 1：视觉风格（返回首页 / 下一步到模式选择）
+  document.getElementById('btn-theme-back').addEventListener('click', () => {
+    sfx.ui();
+    themeGuideOverlay.classList.remove('open');
+    startOverlay.classList.remove('hidden');
+  });
+  document.getElementById('btn-confirm-theme').addEventListener('click', openModeStep);
   document.querySelectorAll('#guide-theme-cards .theme-card').forEach(card => {
     card.addEventListener('click', () => {
-      sfx.unlock();
-      sfx.ui();
-      const idx = Number(card.getAttribute('data-theme-idx'));
-      applyTheme(idx);
+      sfx.unlock(); sfx.ui();
+      applyTheme(Number(card.getAttribute('data-theme-idx')));
       syncGuideCards();
     });
   });
-  document.getElementById('btn-theme').addEventListener('click', () => {
+
+  // Step 2：玩法模式（返回视觉风格 / 进入选关或直接开玩）
+  document.getElementById('btn-mode-back').addEventListener('click', openThemeStep);
+  btnModeStage.addEventListener('click', () => { sfx.unlock(); sfx.ui(); selectHomeMode('stage'); });
+  btnModeClassic.addEventListener('click', () => { sfx.unlock(); sfx.ui(); selectHomeMode('classic'); });
+  btnStartGame.addEventListener('click', () => {
+    if (pendingMode === 'stage') openLevelSelect();
+    else startClassicRun();
+  });
+  selectHomeMode('stage');
+
+  // Step 3：20 关选关弹窗（返回模式选择）
+  document.getElementById('btn-unlock-all').addEventListener('click', () => {
     sfx.ui();
-    applyTheme(save.themeIndex + 1);
-    syncGuideCards();
+    save.unlockAllDemo = !save.unlockAllDemo;
+    persistSave();
+    renderLevelGrid();
+    showToast(save.unlockAllDemo ? '已开启全 50 关自由体验！' : '已恢复逐关解锁模式');
+  });
+  document.getElementById('btn-close-levels').addEventListener('click', () => {
+    sfx.ui();
+    levelModal.classList.remove('open');
+    if (state === 'menu') openModeStep();
+    else goToMenu();
+  });
+
+  // HUD 按钮
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    sfx.ui(); applyTheme(save.themeIndex + 1); syncGuideCards();
   });
   document.getElementById('btn-sound').addEventListener('click', (e) => {
     sfx.enabled = !sfx.enabled;
     e.currentTarget.textContent = sfx.enabled ? '🔊 音效开' : '🔇 音效关';
     if (sfx.enabled) sfx.ui();
   });
-  document.getElementById('btn-skin').addEventListener('click', () => {
-    sfx.ui();
-    renderSkinGrid();
-    skinModal.classList.add('open');
+  document.getElementById('btn-skin').addEventListener('click', () => { sfx.ui(); renderSkinGrid(); skinModal.classList.add('open'); });
+  document.getElementById('btn-open-skin-over').addEventListener('click', () => { sfx.ui(); renderSkinGrid(); skinModal.classList.add('open'); });
+  document.getElementById('btn-close-skin').addEventListener('click', () => { sfx.ui(); skinModal.classList.remove('open'); });
+  document.getElementById('btn-close-skin-top').addEventListener('click', () => { sfx.ui(); skinModal.classList.remove('open'); });
+  document.getElementById('btn-quick-home').addEventListener('click', () => { sfx.ui(); goToMenu(); });
+
+  // 失败与胜利弹窗按钮
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    if (gameMode === 'stage') startStageLevel(currentLevelCfg.id);
+    else startClassicRun();
   });
-  document.getElementById('btn-open-skin-over').addEventListener('click', () => {
-    sfx.ui();
-    renderSkinGrid();
-    skinModal.classList.add('open');
-  });
-  document.getElementById('btn-close-skin').addEventListener('click', () => {
-    sfx.ui();
-    skinModal.classList.remove('open');
-  });
-  document.getElementById('btn-quick-restart').addEventListener('click', () => {
-    sfx.ui();
-    goToMenu();
-  });
-  document.getElementById('btn-restart').addEventListener('click', startGame);
+  document.getElementById('btn-over-levels').addEventListener('click', openLevelSelect);
   btnRevive.addEventListener('click', reviveGame);
 
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    if (currentLevelCfg.id < STAGE_LEVELS.length) startStageLevel(currentLevelCfg.id + 1);
+  });
+  document.getElementById('btn-replay-level').addEventListener('click', () => startStageLevel(currentLevelCfg.id));
+  document.getElementById('btn-win-levels').addEventListener('click', openLevelSelect);
+
   /* =========================================================
-     12. 主循环（含首页 AI 自动演示：真实找缺口下落不穿帮）
+     11. 主循环（60fps）
      ========================================================= */
   let lastTime = performance.now();
 
   function getLayerGapTargetRot(layer) {
-    // 计算该层第一个缺口中心对应的 towerGroup.rotation.y，使缺口精准转到小球正下方
     const SLOTS = 12;
     const slotArc = (Math.PI * 2) / SLOTS;
-    // 找一块不在 sectors 中的空槽
     let gapAngle = 0;
     for (let s = 0; s < SLOTS; s++) {
       const a = (s + 0.5) * slotArc;
-      const occupied = layer.sectors.some(sec => a >= sec.start && a <= sec.start + sec.arc);
-      if (!occupied) {
-        gapAngle = a;
-        break;
+      if (!layer.sectors.some(sec => a >= sec.start && a <= sec.start + sec.arc)) {
+        gapAngle = a; break;
       }
     }
-    // 我们要让 ballAngle = normAngle(atan2(-cos(theta), -sin(theta))) === gapAngle
-    // 即 -sin(theta) = cos(gapAngle), -cos(theta) = sin(gapAngle) => theta = atan2(-cos(gapAngle), -sin(gapAngle))
-    const desiredTheta = Math.atan2(-Math.cos(gapAngle), -Math.sin(gapAngle));
-    return desiredTheta - layer.group.rotation.y;
+    return Math.atan2(-Math.cos(gapAngle), -Math.sin(gapAngle)) - layer.group.rotation.y;
   }
 
   function step(now) {
@@ -2014,10 +3604,18 @@
     const dt = Math.min((now - lastTime) / 1000, 0.035);
     lastTime = now;
 
+    // 护盾晶体悬浮自转动画
+    layers.forEach(l => {
+      if (l.shieldPickup && !l.shieldPickup.collected) {
+        l.shieldPickup.mesh.rotation.y += 2.6 * dt;
+        l.shieldPickup.mesh.position.y = RING_TOP_OFFSET + 0.54 + Math.sin(now * 0.005 + l.index) * 0.08;
+      }
+    });
+    if (shieldAuraMesh.visible) shieldAuraMesh.rotation.y += 2.2 * dt;
+
     if (state === 'menu') {
-      // 首页 AI 自动演示：平滑把当前层缺口转到球下方，真实掉落+碎盘
       if (!menuResetTimer) {
-        const activeLayer = layers.find(l => !l.broken && !l.passed);
+        const activeLayer = layers.find(l => !l.broken && !l.passed && !l.isFinish);
         if (activeLayer) {
           const target = getLayerGapTargetRot(activeLayer);
           let diff = normAngle(target - towerRot);
@@ -2035,15 +3633,38 @@
       towerGroup.rotation.y = towerRot;
 
       layers.forEach(l => {
-        if (!l.broken && l.spinSpeed !== 0) {
-          l.group.rotation.y += l.spinSpeed * dt;
-        }
+        if (!l.broken && l.spinSpeed !== 0) l.group.rotation.y += l.spinSpeed * dt;
       });
+
+      // 闯关计时器与 Fever / 冷却倒计时（无尽模式 20 层解锁狂暴槽后同样生效）
+      if (gameMode === 'stage') {
+        stageElapsed += dt;
+        updateCenterPill(false);
+      }
+      if (isFeverEnabled()) {
+        if (feverTimeLeft > 0) {
+          feverTimeLeft = Math.max(0, feverTimeLeft - dt);
+          if (feverTimeLeft === 0) {
+            feverCooldownLeft = FEVER_COOLDOWN;
+            feverGraceLeft = FEVER_GRACE;
+            applySkinVisuals();
+          }
+          updateStageBarsUI();
+          updateComboUI();
+        } else if (feverCooldownLeft > 0) {
+          feverCooldownLeft = Math.max(0, feverCooldownLeft - dt);
+          updateStageBarsUI();
+        }
+        if (feverGraceLeft > 0) {
+          feverGraceLeft = Math.max(0, feverGraceLeft - dt);
+        }
+      }
     }
 
     if ((state === 'menu' && !menuResetTimer) || state === 'playing') {
       const prevBottom = ballY - BALL_R;
-      ballVy = Math.max(MAX_FALL_VY, ballVy + GRAVITY * dt);
+      const gScale = (state === 'playing' && feverTimeLeft > 0) ? 1.25 : 1.0;
+      ballVy = Math.max(MAX_FALL_VY * gScale, ballVy + GRAVITY * gScale * dt);
       ballY += ballVy * dt;
       const currBottom = ballY - BALL_R;
 
@@ -2052,54 +3673,87 @@
           if (layer.broken || layer.passed) continue;
           const ringTop = layer.y + RING_TOP_OFFSET;
           if (prevBottom >= ringTop - 0.14 && currBottom <= ringTop) {
+            // 抵达终点台！
+            if (layer.isFinish && state === 'playing') {
+              ballY = ringTop + BALL_R;
+              ballVy = BOUNCE_VY * 0.8;
+              triggerStageWin();
+              break;
+            }
+
+            if (state === 'playing') checkShieldPickup(layer);
+
             const hitType = getSectorAtBall(layer);
+            const isFeverActive = state === 'playing' && feverTimeLeft > 0;
 
             if (hitType === 'gap') {
               layer.passed = true;
               if (state === 'playing') {
                 currentFloor = Math.max(currentFloor, layer.index + 2);
+                passedCount++;
                 combo += 1;
                 if (combo > maxComboRun) maxComboRun = combo;
-                const addPts = combo >= COMBO_FURY_THRESHOLD ? combo : 1;
+                const tierMult = (gameMode === 'classic' && classicTier >= 3) ? 3 : ((gameMode === 'classic' && classicTier >= 2) ? 2 : 1);
+                const addPts = ((isFeverActive || combo >= COMBO_FURY_THRESHOLD) ? Math.max(2, combo) : 1) * tierMult;
                 score += addPts;
-                if (score > save.bestScore) {
-                  save.bestScore = score;
-                  isNewBestRun = true;
-                  persistSave();
+                if (gameMode === 'classic' && score > save.bestScore) {
+                  save.bestScore = score; isNewBestRun = true; persistSave();
                 }
+                checkClassicMilestone();
                 updateScoreUI(true);
-                updateFloorUI(true);
+                updateCenterPill(true);
                 updateComboUI();
                 applySkinVisuals();
                 checkAutoSkinUnlock();
+                addFeverEnergy(combo >= 2);
+                updateStageBarsUI();
                 sfx.pass(combo);
-                spawnScoreFloat(
-                  combo >= 2 ? `+${addPts} 连穿x${combo}` : `+${addPts}`,
-                  combo >= 2 ? 'combo' : ''
-                );
+                spawnScoreFloat(combo >= 2 ? `+${addPts} 连穿x${combo}` : `+${addPts}`, combo >= 2 ? 'combo' : '');
               } else {
-                // 首页演示态：同样真实下落碎盘（音频若已解锁也会发声）
                 combo += 1;
                 if (sfx.ctx && sfx.ctx.state === 'running') sfx.pass(combo);
               }
               shatterLayer(layer, false);
+            } else if (isFeverActive) {
+              // 狂暴模式期间：无论安全块还是红块，直接无敌一击轰碎继续高速下冲！
+              layer.passed = true;
+              currentFloor = Math.max(currentFloor, layer.index + 2);
+              passedCount++;
+              combo += 1;
+              if (combo > maxComboRun) maxComboRun = combo;
+              const fPts = (gameMode === 'classic' && classicTier >= 3) ? 10 : 5;
+              score += fPts;
+              if (gameMode === 'classic' && score > save.bestScore) {
+                save.bestScore = score; isNewBestRun = true; persistSave();
+              }
+              checkClassicMilestone();
+              updateScoreUI(true);
+              updateCenterPill(true);
+              updateStageBarsUI();
+              updateComboUI();
+              sfx.smash();
+              spawnScoreFloat(`⚡ FEVER +${fPts}!`, 'smash');
+              shatterLayer(layer, true);
+              // 稍微减速但保持下冲节奏，爽感爆棚
+              ballVy = Math.min(ballVy, -8.5);
             } else if (combo >= COMBO_FURY_THRESHOLD) {
               layer.passed = true;
               if (state === 'playing') {
                 currentFloor = Math.max(currentFloor, layer.index + 2);
+                passedCount++;
                 const smashPts = combo * 2;
                 score += smashPts;
-                if (score > save.bestScore) {
-                  save.bestScore = score;
-                  isNewBestRun = true;
-                  persistSave();
+                if (gameMode === 'classic' && score > save.bestScore) {
+                  save.bestScore = score; isNewBestRun = true; persistSave();
                 }
                 combo = 0;
                 updateScoreUI(true);
-                updateFloorUI(true);
+                updateCenterPill(true);
                 updateComboUI();
                 applySkinVisuals();
                 checkAutoSkinUnlock();
+                addFeverEnergy(true);
+                updateStageBarsUI();
                 sfx.smash();
                 spawnScoreFloat(`💥 碎盘 +${smashPts}!`, 'smash');
               } else {
@@ -2107,18 +3761,48 @@
                 if (sfx.ctx && sfx.ctx.state === 'running') sfx.smash();
               }
               shatterLayer(layer, true);
-
               ballY = ringTop + BALL_R;
               ballVy = BOUNCE_VY;
               squashTimer = 0.18;
             } else if (hitType === 'hazard') {
-              ballY = ringTop + BALL_R;
-              if (state === 'playing') {
-                triggerGameOver(layer);
+              if (state === 'playing' && feverGraceLeft > 0) {
+                // 狂暴刚结束 0.35s 内的防冤死落地保护：安全弹起不判死
+                ballY = ringTop + BALL_R;
+                ballVy = BOUNCE_VY;
+                squashTimer = 0.16;
+                sfx.bounce();
+              } else if (state === 'playing' && hasShield) {
+                // 护盾抵消一次红块并直接炸碎该层！
+                hasShield = false;
+                layer.passed = true;
+                passedCount++;
+                combo = 0;
+                updateStageBarsUI();
+                updateComboUI();
+                sfx.smash();
+                shatterLayer(layer, true);
+                spawnParticles(0, ringTop + 0.3, BALL_Z, 0x22d3ee, 24, 7.2);
+                spawnScoreFloat('🛡️ 护盾抵消伤害!', 'item');
+                ballY = ringTop + BALL_R;
+                ballVy = BOUNCE_VY;
+                squashTimer = 0.18;
               } else {
-                triggerMenuCrash();
+                ballY = ringTop + BALL_R;
+                if (state === 'playing') triggerGameOver(layer);
+                else triggerMenuCrash();
+                break;
               }
-              break;
+            } else if (hitType === 'spring') {
+              // 弹簧加高垫！
+              combo = 0;
+              updateComboUI();
+              applySkinVisuals();
+              ballY = ringTop + BALL_R;
+              ballVy = SPRING_VY;
+              squashTimer = 0.2;
+              sfx.spring();
+              spawnParticles(0, ringTop + 0.1, BALL_Z, 0x4ade80, 14, 5.5);
+              spawnScoreFloat('🌀 超级弹射!', 'item');
             } else {
               combo = 0;
               if (state === 'playing') {
@@ -2132,48 +3816,79 @@
               ballVy = BOUNCE_VY;
               squashTimer = 0.16;
               addPaintSplash(layer);
-              const sk = getActiveSkin();
-              spawnParticles(0, ringTop + 0.05, BALL_Z, sk.splash, 7, 3.6);
+              const curSk = getActiveSkin();
+              spawnParticles(0, ringTop + 0.05, BALL_Z, curSk.splash, 7, 3.6);
+              if (curSk.shockwave) spawnShockwave(ringTop, curSk.shockwave);
             }
           }
         }
       }
 
-      // 首页演示和正式游玩都动态续生成下方圆盘、回收顶部旧层
-      const lowestLayer = layers[layers.length - 1];
-      if (lowestLayer && ballY < lowestLayer.y + LAYER_GAP * 12) {
-        spawnLayer(nextLayerIndex++);
-      }
-      while (layers.length > 26 && layers[0].y > ballY + LAYER_GAP * 5) {
-        const old = layers.shift();
-        if (!old.broken) towerGroup.remove(old.group);
+      // 经典无尽模式 & 首页演示：动态续生成下方圆盘
+      if (state === 'menu' || gameMode === 'classic') {
+        const lowestLayer = layers[layers.length - 1];
+        if (lowestLayer && ballY < lowestLayer.y + LAYER_GAP * 12) {
+          spawnLayer(nextLayerIndex++, null);
+        }
+        while (layers.length > 26 && layers[0].y > ballY + LAYER_GAP * 5) {
+          const old = layers.shift();
+          if (!old.broken) towerGroup.remove(old.group);
+        }
       }
 
-      ballMesh.position.set(0, ballY, BALL_Z);
+      const curSk = getActiveSkin();
+      ballRoot.position.set(0, ballY, BALL_Z);
+      if (curSk.spinBall !== false) {
+        ballMesh.rotation.y += 1.45 * dt;
+        ballMesh.rotation.x += 0.55 * dt;
+        ballRoot.rotation.y = 0;
+      } else {
+        ballRoot.rotation.y = Math.sin(now * 0.0024) * 0.28;
+      }
+      if (skinAnimRefs.leftWing && skinAnimRefs.rightWing) {
+        const flap = Math.sin(now * 0.015) * (skinAnimRefs.isEar ? 0.16 : 0.34);
+        skinAnimRefs.leftWing.rotation.z = (skinAnimRefs.isEar ? 0.22 : 0.1) + flap;
+        skinAnimRefs.rightWing.rotation.z = -(skinAnimRefs.isEar ? 0.22 : 0.1) - flap;
+      }
+      if (skinAnimRefs.spinObj) skinAnimRefs.spinObj.rotation.z += 1.9 * dt;
+      if (skinAnimRefs.spinObj2) skinAnimRefs.spinObj2.rotation.z -= 2.2 * dt;
+      if (skinAnimRefs.satPivot) skinAnimRefs.satPivot.rotation.y += 2.8 * dt;
+      if (skinAnimRefs.halo) skinAnimRefs.halo.position.y = (skinAnimRefs.haloBaseY || 0.8) + Math.sin(now * 0.006) * 0.04;
+      if (skinAnimRefs.pet) skinAnimRefs.pet.rotation.y = Math.sin(now * 0.0025) * 0.36;
+
       ballLight.position.set(0, ballY + 0.3, BALL_Z + 0.6);
 
       if (squashTimer > 0) {
         squashTimer = Math.max(0, squashTimer - dt);
         const s = Math.sin((squashTimer / 0.16) * Math.PI);
-        ballMesh.scale.set(1 + s * 0.34, 1 - s * 0.34, 1 + s * 0.34);
+        ballMesh.scale.set(1 + s * 0.32, 1 - s * 0.32, 1 + s * 0.32);
       } else {
-        const stretch = Math.min(0.16, Math.abs(ballVy) * 0.008);
+        const stretch = Math.min(0.14, Math.abs(ballVy) * 0.007);
         ballMesh.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
       }
 
       trailHistory.unshift(ballY);
       if (trailHistory.length > trailMeshes.length) trailHistory.pop();
+      const tick = Math.floor(now / 90);
       for (let i = 0; i < trailMeshes.length; i++) {
-        if (i < trailHistory.length && (Math.abs(ballVy) > 4.5 || combo >= 2)) {
+        if (i < trailHistory.length && (Math.abs(ballVy) > 4.5 || combo >= 2 || feverTimeLeft > 0)) {
           trailMeshes[i].visible = true;
           trailMeshes[i].position.set(0, trailHistory[i], BALL_Z);
+          if (feverTimeLeft > 0) trailMeshes[i].material.color.setHex(0xfacc15);
+          else if (combo >= COMBO_FURY_THRESHOLD) trailMeshes[i].material.color.setHex(0xff5500);
+          else if (curSk.trail === 'rainbow') trailMeshes[i].material.color.setHex(RAINBOW_HEX[(i + tick) % RAINBOW_HEX.length]);
+          else if (curSk.trail === 'fire') trailMeshes[i].material.color.setHex(i < 3 ? 0xfde047 : (i < 6 ? 0xf97316 : 0xef4444));
+          else if (curSk.trail === 'gold') trailMeshes[i].material.color.setHex(i < 4 ? 0xfef08a : 0xf59e0b);
+          else if (curSk.trail === 'electric') trailMeshes[i].material.color.setHex((i + tick) % 2 === 0 ? 0x00e5ff : 0xff2a85);
+          else if (curSk.trail === 'stardust') trailMeshes[i].material.color.setHex(i % 2 === 0 ? 0xc084fc : 0x67e8f9);
+          else trailMeshes[i].material.color.setHex(curSk.splash);
         } else {
           trailMeshes[i].visible = false;
         }
       }
 
       const targetCamY = Math.min(camY, ballY + 3.4);
-      camY += (targetCamY - camY) * Math.min(1, dt * 7.5);
+      camY += (targetCamY - camY) * Math.min(1, dt * 7.8);
     }
 
     let sx = 0, sy = 0;
@@ -2197,10 +3912,14 @@
       p.mesh.rotation.y += p.ry * dt;
       p.mesh.rotation.z += p.rz * dt;
       p.mesh.scale.setScalar(Math.max(0.01, p.life / 0.72));
-      if (p.life <= 0) {
-        scene.remove(p.mesh);
-        brokenPieces.splice(i, 1);
-      }
+      if (p.life <= 0) { scene.remove(p.mesh); brokenPieces.splice(i, 1); }
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i]; sw.age += dt; const p = sw.age / sw.maxAge;
+      sw.mesh.scale.setScalar(1 + p * 2.8);
+      sw.mesh.material.opacity = Math.max(0, 0.88 * (1 - p));
+      if (p >= 1) { scene.remove(sw.mesh); shockwaves.splice(i, 1); }
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -2210,11 +3929,8 @@
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;
       p.mesh.position.z += p.vz * dt;
-      p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
-      if (p.life <= 0) {
-        scene.remove(p.mesh);
-        particles.splice(i, 1);
-      }
+      p.mesh.material.opacity = Math.max(0, p.life / 0.8);
+      if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
     }
 
     renderer.render(scene, camera);
@@ -2228,7 +3944,7 @@
     renderer.setSize(w, h);
   });
 
-  // 初始化并进入首页菜单
+  // 初始化启动
   updateSkinBadge();
   applyTheme(save.themeIndex);
   goToMenu();
